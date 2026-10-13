@@ -2,3 +2,6 @@
 roadmap.md
 mcp-server/node_modules/
 .DS_Store
+
+# Launch posts and assets (local only)
+release/

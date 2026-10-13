@@ -39,6 +39,11 @@
   }
   rebuildValidTags();
 
+  // Read before init writes any keys: nothing stored yet means a brand-new visitor
+  var isFirstVisit = ['contextPadTab', 'contextPadNotes', 'contextPadTheme'].every(function (k) {
+    return !localStorage.getItem(k);
+  });
+
   // ── Build Topbar ───────────────────────────────────────────────────────────
   const tabButtonsHtml = TABS.map(t =>
     `<button type="button" class="topnav-tab" id="tab-${t.id}" role="tab"
@@ -182,6 +187,7 @@
   TABS.forEach(function (t) {
     document.getElementById('tab-' + t.id).addEventListener('click', function () {
       switchTab(t.id);
+      if (t.id === 'reader') updateTocActive();
     });
   });
 
@@ -781,10 +787,23 @@
       .replace(/"/g,  '&quot;');
   }
 
+  // Allow http(s), mailto, relative and #fragment URLs; anything else
+  // (javascript:, data:, vbscript:…) becomes a dead link. Browsers ignore
+  // whitespace/control characters inside a scheme, so test without them.
+  function safeUrl(url) {
+    var bare = url.replace(/[\u0000-\u0020\u007f]/g, '');
+    if (/^[a-z][a-z0-9+.-]*:/i.test(bare) && !/^(https?|mailto):/i.test(bare)) return '#';
+    return url;
+  }
+
   function inlineFormat(text) {
     return text
-      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%">')
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g,  '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function (m, alt, url) {
+        return '<img src="' + safeUrl(url) + '" alt="' + alt + '" style="max-width:100%">';
+      })
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, label, url) {
+        return '<a href="' + safeUrl(url) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+      })
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g,     '<em>$1</em>')
       .replace(/`([^`]+)`/g,     '<code>$1</code>')
@@ -981,9 +1000,10 @@
   function updateTocActive() {
     var line = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0) + 40;
     var current = null;
+    // Hidden headings measure as top 0; skip them (re-run once visible)
     tocHeadings.forEach(function (t) {
       t.a.classList.remove('is-active');
-      if (t.h.isConnected && t.h.getBoundingClientRect().top <= line) current = t;
+      if (t.h.offsetParent && t.h.getBoundingClientRect().top <= line) current = t;
     });
     if (!current && tocHeadings.length) current = tocHeadings[0];
     if (current) current.a.classList.add('is-active');
@@ -1403,6 +1423,7 @@
     updateHelperButtons();
     readerLayout.classList.toggle('toc-collapsed', !tocShown);
     window.scrollTo(0, 0);
+    updateTocActive();
   }
 
   updateHelperButtons();
@@ -1428,6 +1449,46 @@
   });
 
   Array.from(document.querySelectorAll('[data-icon]')).forEach(applyIcon);
+
+  // ── First visit: show the review workflow instead of an empty textarea ────
+  var WELCOME_MD = [
+    '# Welcome to Context Pad',
+    '',
+    'A model writes you a long doc. You read it here, rendered, and tag what is wrong right where it is. Then you hand the whole thing back.',
+    '',
+    '## Try it on this page',
+    '',
+    '- **Double-click** any paragraph, list or table to edit its Markdown in place. Esc to finish.',
+    '- While editing, press **Ctrl+Shift+A** to insert a review tag.',
+    '- The **sidebar** lists every tag by type. Click one to jump to it.',
+    '',
+    '## A plan, mid-review',
+    '',
+    'Sessions move into Postgres and a small cache keeps login latency flat. [WRONG: we are on Postgres 15, not 13]',
+    '',
+    '1. Add the sessions table',
+    '2. Dual-write to both stores for one release',
+    '3. Switch reads behind a flag',
+    '[INCOMPLETE: no rollback step if reads regress after step 3]',
+    '',
+    '| Risk | Mitigation |',
+    '|---|---|',
+    '| Login latency | Read-through cache |',
+    '| Table bloat | Nightly cleanup [STALE: that job was removed last month] |',
+    '',
+    '## Hand it back',
+    '',
+    'Click **To Notes** or **Save**, then give it to the model with: *"Address every [TAG: note] in this doc, then remove the tags."*',
+    '',
+    'Open your own file with **Open**, or start drafting in the **Notes** tab.'
+  ].join('\n');
+
+  if (isFirstVisit) {
+    applyTocSetting(true);
+    displayMd(WELCOME_MD, 'Welcome', 'A sample document. Open your own .md file, or start drafting in Notes.');
+    switchTab('reader');
+    updateTocActive();
+  }
 
   // ── MCP Bridge ─────────────────────────────────────────────────────────────
   // Optional: only connects when Context Pad is served locally by

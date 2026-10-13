@@ -1,35 +1,52 @@
-Tired of talking to AIs via a single line input space ?
-
-![alt text](https://kenoleon.github.io/context-pad/tinyspace.png)
-
 # Context Pad
 
-Draft and read long-form text locally, then paste it into any AI chat.
-No server, no install, no dependencies. Open `index.html` directly in
-any browser.
+**Read AI-written Markdown rendered, tag what's wrong inline, and hand it
+back.** Plus a scratchpad for drafting long prompts. Three static files,
+no build step, and your text never leaves your browser. Optional MCP
+server for Claude Code.
 
-## The workflow
+**[Try it in your browser](https://kenoleon.github.io/context-pad/)** · MIT licensed
+
+![Reviewing a Claude-written plan: double-click a block, insert a STALE tag, jump to it from the sidebar, send the doc to Notes](https://kenoleon.github.io/context-pad/screen_demo.gif)
+
+## The review loop
+
+Models hand back long Markdown: plans, specs, reports. Writing feedback
+as a separate message ("in step 3 you said X, but…") loses track of
+where each problem is. Context Pad lets you review the doc like a
+document instead:
+
+1. **Open** the Markdown (or let Claude Code push it in over MCP) and
+   read it rendered.
+2. **Tag** problems right where they are: double-click a block and press
+   `Ctrl+Shift+A` to insert `[WRONG: …]`, `[INCOMPLETE: …]`,
+   `[STALE: …]` and so on. The sidebar lists every tag by type.
+3. **Hand it back** (Save, To Notes, or Copy) with one line:
+   *"Address every [TAG: note] in this doc, then remove the tags."*
+
+The tags are plain text, so this works with any model and survives any
+copy-paste.
+
+## Drafting prompts
+
+Tired of talking to AIs via a single line input space?
+
+![A tiny chat input box](https://kenoleon.github.io/context-pad/tinyspace.png)
 
 Chat inputs are built for short messages, not for drafting a system
 prompt, writing up a bug report, or assembling a wall of context before
-you paste it in. Context Pad is the scratchpad in between:
+you paste it in. The Notes tab is the scratchpad in between:
 
-1. **Write** in the Notes tab — a real textarea, not a one-line box.
-2. **Check the size** — live token/word count tells you if it'll fit
+1. **Write** in a real textarea that autosaves as you type.
+2. **Check the size**: the live token/word count tells you if it'll fit
    before you paste.
 3. **Copy all** and hand it to whichever AI you're talking to.
 
-The MD Reader tab is the other half of the loop: open a `.md` file — a
-spec, an exported chat, a README — read it formatted, mark it up, edit
-it in place, and save it back to disk, all without leaving the browser.
-
 ![Drafting a prompt in Context Pad, with live token count before copying it out](https://kenoleon.github.io/context-pad/screen_workflow.png)
 
-## Try it 
+## Run it locally
 
-[Context Pad](https://kenoleon.github.io/context-pad/)
-
-To run it locally, open `index.html` directly, or serve the folder so the
+Clone the repo and open `index.html` directly, or serve the folder so the
 "view the README" sample link works too:
 
 ```
