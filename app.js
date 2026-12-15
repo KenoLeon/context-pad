@@ -67,6 +67,7 @@
           <button type="button" data-theme-value="semi-dark" aria-label="Semi-dark theme" title="Semi-dark theme"><span aria-hidden="true"></span></button>
           <button type="button" data-theme-value="dark"      aria-label="Dark theme"      title="Dark theme"     ><span aria-hidden="true"></span></button>
         </div>
+        <button type="button" id="zenToggle" class="settings-btn zen-toggle" data-icon="zen" aria-pressed="false" aria-label="Zen mode" title="Zen mode (Ctrl/⌘+Shift+Enter)"></button>
         <button type="button" id="openSettings" class="settings-btn" aria-label="Open settings" title="Settings">&#9881;</button>
       </div>
     </div></div>
@@ -96,7 +97,9 @@
     trash:    '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
     sidebar:  '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
     plus:     '<path d="M12 5v14M5 12h14"/>',
-    chevron:  '<path d="M6 9l6 6 6-6"/>'
+    chevron:  '<path d="M6 9l6 6 6-6"/>',
+    zen:      '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+    zenExit:  '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'
   };
 
   function iconSvg(name) {
@@ -356,11 +359,17 @@
     });
   }
 
+  // In zen mode the toolbar buttons are hidden; open pickers under the floating bar instead
+  function pickerAnchorRect(anchorEl) {
+    var r = anchorEl.getBoundingClientRect();
+    return (r.width || r.height) ? r : bar.getBoundingClientRect();
+  }
+
   function openAnnotPicker(anchorEl, targetArea) {
     currentAnnotTarget = targetArea;
     buildAnnotPickerList(targetArea);
     annotPicker.removeAttribute('hidden');
-    var rect    = anchorEl.getBoundingClientRect();
+    var rect    = pickerAnchorRect(anchorEl);
     var pickerH = annotPicker.offsetHeight;
     var top = (window.innerHeight - rect.bottom > pickerH + 8)
               ? rect.bottom + 4 : rect.top - pickerH - 4;
@@ -541,7 +550,7 @@
     currentAnnotTarget = targetArea;
     buildMdPickerList(targetArea);
     mdPicker.removeAttribute('hidden');
-    var rect    = anchorEl.getBoundingClientRect();
+    var rect    = pickerAnchorRect(anchorEl);
     var pickerH = mdPicker.offsetHeight;
     var top = (window.innerHeight - rect.bottom > pickerH + 8)
               ? rect.bottom + 4 : rect.top - pickerH - 4;
@@ -1446,6 +1455,103 @@
       })
       .then(function (text) { displayMd(text, 'README.md'); })
       .catch(function () { docTitle.textContent = 'Could not load README.md.'; });
+  });
+
+  // ── Zen mode ───────────────────────────────────────────────────────────────
+  // A view state only: one class on <html> hides the chrome. Nothing is moved
+  // or re-created, so editors keep their text, caret, selection and undo history.
+  var zenToggleBtn = document.getElementById('zenToggle');
+  var zenExitBtn   = document.getElementById('zenExit');
+  var rootEl       = document.documentElement;
+
+  function isZen() { return rootEl.classList.contains('zen'); }
+
+  // The point on screen the reader is looking at: just under the header
+  function readingProbeY() {
+    return Math.max(bar.getBoundingClientRect().bottom + 24, window.innerHeight * 0.25);
+  }
+
+  // Remember which element sits at the reading point, and how far into it
+  function captureReadingAnchor() {
+    var panel = panels.notes.hidden ? panels.reader : panels.notes;
+    var pr = panel.getBoundingClientRect();
+    var y  = readingProbeY();
+    var el = document.elementFromPoint(pr.left + pr.width / 2, y);
+    if (!el || !panel.contains(el)) return null;
+    var r = el.getBoundingClientRect();
+    return { el: el, frac: r.height ? (y - r.top) / r.height : 0 };
+  }
+
+  // After the layout change, scroll so that same spot is back at the reading point
+  function restoreReadingAnchor(anchor) {
+    if (!anchor || !anchor.el.isConnected) return;
+    var r = anchor.el.getBoundingClientRect();
+    window.scrollBy(0, r.top + anchor.frac * r.height - readingProbeY());
+  }
+
+  var zenLastScrollY = 0;
+
+  function setZen(on) {
+    if (on === isZen()) return;
+    var anchor  = captureReadingAnchor();
+    var focused = document.activeElement;
+    rootEl.classList.toggle('zen', on);
+    rootEl.classList.remove('zen-idle');
+    zenToggleBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    syncHeaderHeight();
+    if (!panels.notes.hidden) growNotes();
+    restoreReadingAnchor(anchor);
+    zenLastScrollY = window.scrollY;
+    if (!on) updateTocActive();
+    // The button that was used just disappeared; hand focus to its counterpart
+    if (focused === zenToggleBtn) zenExitBtn.focus();
+    else if (focused === zenExitBtn) zenToggleBtn.focus();
+  }
+
+  // Clicking either button shouldn't pull focus out of the text being edited
+  [zenToggleBtn, zenExitBtn].forEach(function (b) {
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  });
+  zenToggleBtn.addEventListener('click', function () { setZen(true); });
+  zenExitBtn.addEventListener('click', function () { setZen(false); });
+
+  // Capture phase: runs before the block editor (which also treats Ctrl+Enter as
+  // "done") and before the pickers' Escape handling
+  document.addEventListener('keydown', function (e) {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' && e.shiftKey && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      if (modal.open) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setZen(!isZen());
+      return;
+    }
+    if (e.key === 'Escape' && isZen()) {
+      // Anything else that's open gets the Escape first
+      if (modal.open || !annotPicker.hidden || !mdPicker.hidden || activeBlock) return;
+      setZen(false);
+    }
+  }, true);
+
+  // The floating bar fades out while scrolling down or typing, and comes back
+  // on scrolling up, moving the pointer to the top, or tabbing to it
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY;
+    if (Math.abs(y - zenLastScrollY) < 8) return;
+    if (isZen()) rootEl.classList.toggle('zen-idle', y > zenLastScrollY && y > 60);
+    zenLastScrollY = y;
+  }, { passive: true });
+
+  // Pointer resting over the bar keeps it shown, even while typing
+  var pointerAtTop = false;
+  document.addEventListener('mousemove', function (e) {
+    pointerAtTop = e.clientY < bar.getBoundingClientRect().bottom + 48;
+    if (isZen() && pointerAtTop) rootEl.classList.remove('zen-idle');
+  }, { passive: true });
+  document.addEventListener('mouseleave', function () { pointerAtTop = false; });
+
+  document.addEventListener('input', function (e) {
+    if (isZen() && !pointerAtTop && !bar.contains(e.target)) rootEl.classList.add('zen-idle');
   });
 
   Array.from(document.querySelectorAll('[data-icon]')).forEach(applyIcon);

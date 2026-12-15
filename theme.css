@@ -1530,3 +1530,99 @@ pre code {
   .tb-info + .tb-group { padding-left: 0.4rem; }
   .tb-info { flex: 0 0 auto; margin-left: 0; }
 }
+
+/* ── Zen mode ─────────────────────────────────────────────── */
+/* One class on <html> (set by app.js). Everything but the document and the
+   Rendered / Source toggle steps aside; nothing is re-created. */
+
+.zen-toggle .icon {
+  display: block;
+  width: 1.05em;
+  height: 1.05em;
+}
+
+.zen-exit { display: none; }
+
+html.zen .topbar-row,
+html.zen .actionbar-inner > :not(.tb-view),
+html.zen .page-intro:has(+ #readerLayout:not([hidden])),
+html.zen .sidebar,
+html.zen .md-add-block,
+html.zen .footer-note {
+  display: none;
+}
+
+/* The header shrinks to a small floating bar: toggle + exit */
+html.zen .topbar {
+  position: fixed;
+  top: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg);
+  border: 0;
+  border-radius: 6px;
+  transition: opacity 220ms ease;
+}
+
+html.zen .actionbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1.25rem;
+}
+
+html.zen .actionbar-inner {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+html.zen .tb-view {
+  padding-left: 0;
+  border-left: 0;
+}
+
+html.zen .zen-exit { display: inline-flex; }
+
+/* Faded out while scrolling down or typing; back on scroll up, pointer at the top, or focus */
+html.zen.zen-idle .topbar:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Document: centred, a comfortable measure, more air around it */
+html.zen .page {
+  max-width: min(var(--page-max-w, 1100px), 820px);
+  margin: calc(var(--header-h, 48px) + 2.6rem) auto 0;
+  padding: 0 1.5rem 30vh;
+}
+
+html.zen .layout-with-sidebar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html.zen .content,
+html.zen .textpad {
+  line-height: 1.75;
+}
+
+/* No boxes around the text in either view */
+html.zen .notes-pad,
+html.zen .notes-preview,
+html.zen .md-editor {
+  border-color: transparent;
+  background: transparent;
+}
+
+html.zen .notes-pad:focus-visible,
+html.zen .md-editor:focus-visible {
+  outline: none;
+}
+
+@media (max-width: 680px) {
+  html.zen .page { padding: 0 1rem 30vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.zen .topbar { transition: none; }
+}

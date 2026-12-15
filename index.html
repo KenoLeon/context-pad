@@ -92,7 +92,7 @@
       <div class="tb-group">
         <button id="saveNotes" class="btn" type="button" data-icon="save" title="Save notes to a file (Ctrl/⌘+S)">Save</button>
       </div>
-      <div class="tb-group">
+      <div class="tb-group tb-view">
         <div class="seg" role="group" aria-label="Notes view">
           <button id="notesModeRendered" class="btn" type="button" aria-pressed="false" title="Read your notes formatted — double-click to go back to editing">Rendered</button>
           <button id="notesModeSource" class="btn" type="button" aria-pressed="true" title="Edit the text">Source</button>
@@ -119,7 +119,7 @@
         <button id="readerSaveBtn" class="btn" type="button" data-icon="save" title="Save to file (Ctrl/⌘+S)">Save</button>
         <button id="readerToNotesBtn" class="btn btn-quiet" type="button" data-icon="toNotes" title="Copy this document into the Notes tab">To Notes</button>
       </div>
-      <div class="tb-group">
+      <div class="tb-group tb-view">
         <div id="readerModeGroup" class="seg" role="group" aria-label="View mode">
           <button id="readerModeRendered" class="btn" type="button" aria-pressed="true" title="Formatted view — double-click a block to edit it">Rendered</button>
           <button id="readerModeSource" class="btn" type="button" aria-pressed="false" title="Edit the raw Markdown">Source</button>
@@ -138,6 +138,9 @@
         <button id="outlineBtn" class="btn btn-icon" type="button" data-icon="sidebar" aria-pressed="false" title="Show / hide outline" aria-label="Show or hide outline"></button>
       </div>
     </div>
+
+    <!-- Only shown in zen mode, next to the Rendered / Source toggle -->
+    <button id="zenExit" class="btn btn-quiet zen-exit" type="button" data-icon="zenExit" title="Exit zen mode (Esc)">Exit zen</button>
   </div>
 
   <main class="page" role="main">
