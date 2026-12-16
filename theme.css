@@ -1676,8 +1676,9 @@ html.zen .md-editor:focus-visible {
 }
 
 [data-theme="flexoki"] .textpad { background: var(--bg-surface); }
-[data-theme="flexoki"] .textpad:focus,
-[data-theme="flexoki"] .textpad:focus-visible { border-color: var(--border-strong); }
+/* Not in zen mode: there the editor has no frame at all */
+html:not(.zen)[data-theme="flexoki"] .textpad:focus,
+html:not(.zen)[data-theme="flexoki"] .textpad:focus-visible { border-color: var(--border-strong); }
 
 /* Buttons, pills and menus */
 [data-theme="flexoki"] .btn {
