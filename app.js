@@ -66,6 +66,7 @@
           <button type="button" data-theme-value="paper"     aria-label="Paper theme"     title="Paper theme"    ><span aria-hidden="true"></span></button>
           <button type="button" data-theme-value="semi-dark" aria-label="Semi-dark theme" title="Semi-dark theme"><span aria-hidden="true"></span></button>
           <button type="button" data-theme-value="dark"      aria-label="Dark theme"      title="Dark theme"     ><span aria-hidden="true"></span></button>
+          <button type="button" data-theme-value="flexoki"   aria-label="Flexoki Dark theme" title="Flexoki Dark theme"><span aria-hidden="true"></span></button>
         </div>
         <button type="button" id="zenToggle" class="settings-btn zen-toggle" data-icon="zen" aria-pressed="false" aria-label="Zen mode" title="Zen mode (Ctrl/⌘+Shift+Enter)"></button>
         <button type="button" id="openSettings" class="settings-btn" aria-label="Open settings" title="Settings">&#9881;</button>
@@ -155,7 +156,7 @@
     });
   }
 
-  var VALID_THEMES = ['light', 'paper', 'semi-dark', 'dark'];
+  var VALID_THEMES = ['light', 'paper', 'semi-dark', 'dark', 'flexoki'];
   var storedTheme = localStorage.getItem(THEME_KEY);
   setTheme(VALID_THEMES.includes(storedTheme) ? storedTheme : DEFAULT_THEME);
 
