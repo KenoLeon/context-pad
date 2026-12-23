@@ -68,6 +68,20 @@ Both tabs keep their actions in a row under the tabs, so they stay
 visible while you scroll. Actions that can't be used yet stay visible
 too — clicking one tells you why (for example "Open a file first").
 
+### Tabs: up to 4 drafts and 4 docs
+The **+** on the left of the tab row starts another notes draft; the
+**+** on the right opens another `.md` file. Each side holds up to 4
+documents. Notes tabs grow to the left of **Notes**, reader tabs to the
+right of the first reader tab, so the two sides stay apart.
+- Close an extra tab with its **×** or a middle-click. The first tab on
+  each side is always there.
+- Closing a notes tab with text in it offers **Undo**. Closing a doc
+  with unsaved changes asks first.
+- Double-click a notes tab to rename it.
+- `Ctrl/⌘+Alt+1`–`4` jumps between the tabs on the side you're on.
+- All open drafts and docs, unsaved edits included, are kept in browser
+  storage and come back after a reload.
+
 ### Notes pad
 Where you draft. Auto-saves to browser storage as you type, so notes
 survive between sessions — but the point is getting text out, not
@@ -137,6 +151,7 @@ chat or text editor.
 | `Ctrl+Shift+D` | Markdown picker (same places) |
 | `↑` / `↓`, `Enter` | Move through and pick from either picker |
 | `Ctrl/⌘+S` | Save the current tab |
+| `Ctrl/⌘+Alt+1`–`4` | Switch between notes tabs / reader tabs |
 | `Ctrl/⌘+Z`, `Ctrl/⌘+Shift+Z` | Undo / redo |
 | `Esc` or `Ctrl/⌘+Enter` | Finish editing a block |
 
@@ -185,8 +200,10 @@ Spell check in the notes pad relies on the browser and OS:
 | Key | What it stores |
 |---|---|
 | `contextPadTheme` | Active theme name |
-| `contextPadTab` | Last active tab |
-| `contextPadNotes` | Notes textarea content |
+| `contextPadTab` | Last active side: Notes or MD Reader |
+| `contextPadNotes` | First notes tab's content |
+| `contextPadNotesTabs` | Notes tab names, the other notes tabs' content, active tab |
+| `contextPadReaderDocs` | Open reader docs (text, unsaved edits, view mode), active doc |
 | `contextPadWidth` | Content width preset |
 | `contextPadSpellcheck` | Spell check on/off |
 | `contextPadFont` | Selected font |

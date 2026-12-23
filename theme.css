@@ -230,6 +230,119 @@ label:focus-visible {
   opacity: 1;
 }
 
+/* ── Document tabs: [+] notes… | reader… [+] ─────────────── */
+
+.topnav { align-items: flex-end; }
+
+.doc-tab {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+/* A little air between the notes side and the reader side */
+.doc-tab[data-kind="reader"][data-index="0"] { margin-left: 0.4rem; }
+
+.topnav-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.tab-label {
+  display: inline-block;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.tab-dirty { color: var(--accent); font-weight: 600; }
+
+.doc-tab.is-closable .topnav-tab { padding-right: 1.55rem; }
+
+.tab-close {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.38rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 80ms ease;
+}
+
+.tab-close .icon { width: 0.8rem; height: 0.8rem; }
+
+.doc-tab:hover .tab-close,
+.doc-tab:has(.topnav-tab[aria-selected="true"]) .tab-close,
+.tab-close:focus-visible { opacity: 0.55; }
+
+.tab-close:hover { opacity: 1 !important; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+
+.tab-add {
+  align-self: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0 0.25rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 80ms ease;
+}
+
+.tab-add .icon { width: 0.9rem; height: 0.9rem; }
+.tab-add:hover { opacity: 0.9; }
+.tab-add[aria-disabled="true"] { opacity: 0.18; cursor: not-allowed; }
+
+.tab-rename {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.33rem 0.55rem;
+  border: 1px solid var(--accent);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--bg-elev);
+  color: var(--ink);
+  margin-bottom: -1px;
+  outline: none;
+}
+
+.status-undo {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.status-undo:disabled { cursor: default; }
+
+@media (max-width: 900px) {
+  .tab-label { max-width: 9ch; }
+}
+
 /* ── Theme Picker ─────────────────────────────────────────── */
 
 .theme-picker {
@@ -1249,6 +1362,8 @@ pre code {
 }
 
 .tb-status.is-visible { opacity: 1; transition-duration: 80ms; }
+/* Only an Undo offer takes clicks; plain messages never get in the way */
+.tb-status.is-visible:has(.status-undo:not(:disabled)) { pointer-events: auto; }
 
 .tb-dirty {
   font-size: 0.78rem;

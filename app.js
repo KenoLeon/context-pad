@@ -45,11 +45,7 @@
   });
 
   // ── Build Topbar ───────────────────────────────────────────────────────────
-  const tabButtonsHtml = TABS.map(t =>
-    `<button type="button" class="topnav-tab" id="tab-${t.id}" role="tab"
-       aria-controls="panel-${t.id}" aria-selected="false">${t.label}</button>`
-  ).join('');
-
+  // The tab buttons themselves are drawn by renderTabs() (see Document tabs)
   const bar = document.createElement('header');
   bar.className = 'topbar';
   bar.innerHTML = `
@@ -57,9 +53,7 @@
       <div class="brand-wrap">
         <span class="brand">Context Pad</span>
       </div>
-      <nav class="topnav" role="tablist" aria-label="Primary navigation">
-        ${tabButtonsHtml}
-      </nav>
+      <nav class="topnav" id="docTabs" role="tablist" aria-label="Open documents"></nav>
       <div class="topbar-controls">
         <div class="theme-picker" role="group" aria-label="Theme chooser">
           <button type="button" data-theme-value="light"     aria-label="Light theme"     title="Light theme"    ><span aria-hidden="true"></span></button>
@@ -98,6 +92,7 @@
     trash:    '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
     sidebar:  '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
     plus:     '<path d="M12 5v14M5 12h14"/>',
+    close:    '<path d="M7 7l10 10M17 7L7 17"/>',
     chevron:  '<path d="M6 9l6 6 6-6"/>',
     zen:      '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
     zenExit:  '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'
@@ -172,12 +167,17 @@
     panels[t.id] = document.getElementById('panel-' + t.id);
   });
 
+  // Which side is showing: 'notes' or 'reader'. Which document on that side
+  // is decided by the Document tabs section further down.
+  var activeKind = TABS[0].id;
+  var tabsReady  = false;
+
   function switchTab(id) {
+    if (!panels[id]) id = TABS[0].id;
+    activeKind = id;
     TABS.forEach(function (t) {
-      var btn   = document.getElementById('tab-' + t.id);
       var panel = panels[t.id];
       var active = t.id === id;
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
       if (active) {
         panel.removeAttribute('hidden');
       } else {
@@ -186,14 +186,8 @@
       actionBar.querySelector('[data-for="' + t.id + '"]').hidden = !active;
     });
     localStorage.setItem(TAB_KEY, id);
+    if (tabsReady) renderTabs();
   }
-
-  TABS.forEach(function (t) {
-    document.getElementById('tab-' + t.id).addEventListener('click', function () {
-      switchTab(t.id);
-      if (t.id === 'reader') updateTocActive();
-    });
-  });
 
   // Restore last active tab, fall back to first
   switchTab(localStorage.getItem(TAB_KEY) || TABS[0].id);
@@ -678,8 +672,49 @@
   var clearBtn    = document.getElementById('clearAll');
   var notesStatus = document.getElementById('notesStatus');
 
-  // Restore saved notes
-  notesArea.value = localStorage.getItem(NOTES_KEY) || '';
+  // ── Notes tabs: up to MAX_DOCS drafts share the one textarea ──
+  // The first tab's text stays in NOTES_KEY (as before tabs existed); the
+  // tab names, the other tabs' text and which one is active live in NOTES_TABS_KEY.
+  var MAX_DOCS       = 4;
+  var NOTES_TABS_KEY = 'contextPadNotesTabs';
+  var docIdSeq       = 0;
+  function newDocId() { return 'd' + (++docIdSeq); }
+
+  var notesTabs  = [{ id: newDocId(), name: 'Notes', text: localStorage.getItem(NOTES_KEY) || '', scroll: 0 }];
+  var activeNote = 0;
+  (function restoreNotesTabs() {
+    var meta = null;
+    try { meta = JSON.parse(localStorage.getItem(NOTES_TABS_KEY)); } catch (e) {}
+    if (!meta || !Array.isArray(meta.tabs)) return;
+    meta.tabs.slice(0, MAX_DOCS).forEach(function (t, i) {
+      if (!t || typeof t !== 'object') return;
+      var name = typeof t.name === 'string' && t.name.trim() ? t.name : (i ? 'Notes ' + (i + 1) : 'Notes');
+      if (i === 0) { notesTabs[0].name = name; return; }
+      notesTabs.push({ id: newDocId(), name: name, text: typeof t.text === 'string' ? t.text : '', scroll: 0 });
+    });
+    var a = parseInt(meta.active, 10);
+    if (a >= 0 && a < notesTabs.length) activeNote = a;
+  }());
+
+  function persistNotes() {
+    notesTabs[activeNote].text = notesArea.value;
+    try {
+      localStorage.setItem(NOTES_KEY, notesTabs[0].text);
+      localStorage.setItem(NOTES_TABS_KEY, JSON.stringify({
+        active: activeNote,
+        tabs: notesTabs.map(function (t, i) { return i ? { name: t.name, text: t.text } : { name: t.name }; })
+      }));
+      return true;
+    } catch (e) {
+      flashStatus(notesStatus, 'Browser storage is full: notes not saved.');
+      return false;
+    }
+  }
+
+  // Replaced by the MCP bridge (bottom of file) when one is connected
+  var sendNotesToBridge = function () {};
+
+  notesArea.value = notesTabs[activeNote].text;
   updateNotesCount();
 
   // Quiet save indicator: a dot by the token count that briefly glows
@@ -717,13 +752,19 @@
   var saveTimer;
   notesArea.addEventListener('input', function () {
     clearTimeout(saveTimer);
+    notesTabs[activeNote].text = notesArea.value;
     updateNotesCount();
     growNotes();
     saveTimer = setTimeout(function () {
-      localStorage.setItem(NOTES_KEY, notesArea.value);
-      pulseSaved();
+      if (persistNotes()) pulseSaved();
     }, 800);
   });
+
+  // Write any pending keystrokes now (before switching tabs, or leaving the page)
+  function flushNotes() {
+    clearTimeout(saveTimer);
+    persistNotes();
+  }
 
   copyBtn.addEventListener('click', function () {
     if (!notesArea.value.trim()) {
@@ -751,7 +792,7 @@
       return;
     }
     replaceText(notesArea, 0, notesArea.value.length, '');
-    localStorage.removeItem(NOTES_KEY);
+    flushNotes();
     flashStatus(notesStatus, 'Cleared. Ctrl/⌘+Z to undo.');
     updateNotesCount();
   });
@@ -763,8 +804,10 @@
   var notesRenderedBtn = document.getElementById('notesModeRendered');
   var notesSourceBtn   = document.getElementById('notesModeSource');
 
+  var notesView = 'source';
   function setNotesView(view, focus) {
     var rendered = view === 'rendered';
+    notesView = rendered ? 'rendered' : 'source';
     if (rendered) {
       notesPreview.innerHTML = notesArea.value.trim()
         ? renderMarkdown(notesArea.value)
@@ -1144,16 +1187,22 @@
   var undoStack         = [];         // previous versions of currentMdSource
   var redoStack         = [];
   var sourceModeStart   = '';         // text when Source mode was entered
+  var currentMdNote     = '';         // line under the title (e.g. "Pushed from an AI agent")
+  var currentOpenedAt   = 0;          // when this doc was loaded, to find the oldest
   var UNDO_LIMIT        = 200;
+  var docPathEmptyHtml  = docPath.innerHTML;
 
   function setDirty(dirty) {
+    var changed = dirty !== mdDirty;
     mdDirty = dirty;
     readerDirtyEl.textContent = dirty ? '• modified' : '';
     readerDirtyEl.title = dirty ? 'Unsaved changes (Ctrl/⌘+S to save)' : '';
+    if (changed && tabsReady) renderTabs();
   }
 
   function refreshDirty() {
     setDirty(currentMdSource !== savedMdSource);
+    scheduleReaderPersist();
   }
 
   // Record a document-level change (block commit, Source session) as one undo step
@@ -1404,14 +1453,24 @@
     else if (docLoaded) { readerSaveBtn.click(); }
   });
 
-  openMdBtn.addEventListener('click', function () { fileInput.click(); });
+  // Open replaces the doc in this tab; the + beside the tabs opens a new one
+  var openInNewTab = false;
+  openMdBtn.addEventListener('click', function () {
+    if (mdDirty && !confirm('"' + currentMdFilename + '" has unsaved changes. Replace it with another file?')) return;
+    openInNewTab = false;
+    fileInput.click();
+  });
 
   document.getElementById('outlineBtn').addEventListener('click', function () {
     applyTocSetting(!tocShown);
   });
 
+  // Open docs and notes are kept in browser storage, so a reload loses nothing
+  // unless that storage failed (or a block is mid-edit).
   window.addEventListener('beforeunload', function (e) {
-    if (mdDirty || activeBlock) { e.preventDefault(); e.returnValue = ''; }
+    flushNotes();
+    var stored = persistReader();
+    if (activeBlock || (!stored && anyReaderDirty())) { e.preventDefault(); e.returnValue = ''; }
   });
 
   function displayMd(text, filename, note) {
@@ -1419,6 +1478,8 @@
     docLoaded         = true;
     currentMdSource   = text;
     currentMdFilename = filename;
+    currentMdNote     = note || '';
+    currentOpenedAt   = Date.now();
     savedMdSource     = text;
     sourceModeStart   = text;
     undoStack = [];
@@ -1427,6 +1488,8 @@
     docPath.textContent  = note || '';
     docPath.hidden       = !note;
     setDirty(false);
+    scheduleReaderPersist();
+    if (tabsReady) renderTabs();
     if (readerMode === 'source') mdEditor.value = text;
     renderView(text);
     readerLayout.removeAttribute('hidden');
@@ -1441,13 +1504,23 @@
   fileInput.addEventListener('change', function () {
     var file = fileInput.files[0];
     if (!file) return;
+    var newTab = openInNewTab;
+    openInNewTab = false;
+    fileInput.value = '';   // so picking the same file again still fires change
     var reader = new FileReader();
-    reader.onload  = function (e) { displayMd(e.target.result, file.name); };
-    reader.onerror = function ()  { docTitle.textContent = 'Could not read file.'; };
+    reader.onload  = function (e) {
+      if (newTab) openReaderSlot('new');
+      displayMd(e.target.result, file.name);
+      switchTab('reader');
+      updateTocActive();
+    };
+    reader.onerror = function ()  { flashStatus(readerStatus, 'Could not read ' + file.name + '.'); };
     reader.readAsText(file, 'utf-8');
   });
 
-  document.getElementById('loadReadme').addEventListener('click', function (e) {
+  // Delegated: the link is re-created whenever an empty tab is shown again
+  docPath.addEventListener('click', function (e) {
+    if (!e.target.closest('#loadReadme')) return;
     e.preventDefault();
     fetch('./README.md')
       .then(function (res) {
@@ -1457,6 +1530,431 @@
       .then(function (text) { displayMd(text, 'README.md'); })
       .catch(function () { docTitle.textContent = 'Could not load README.md.'; });
   });
+
+  // ── Document tabs ──────────────────────────────────────────────────────────
+  // Up to MAX_DOCS notes drafts, growing leftwards from "Notes", and MAX_DOCS
+  // reader docs, growing rightwards from the first reader tab. The first tab on
+  // each side is permanent; the others can be closed. Each side keeps its one
+  // editor: switching tabs stores the outgoing document's state in its slot and
+  // loads the incoming one's. The active reader doc's live state is in the
+  // reader's variables (currentMdSource, undoStack, ...), not in its slot.
+  var READER_DOCS_KEY = 'contextPadReaderDocs';
+  var navEl = document.getElementById('docTabs');
+
+  function emptyReaderDoc() {
+    return { id: newDocId(), loaded: false, name: 'document.md', note: '', source: '', saved: '',
+             mode: 'rendered', undo: [], redo: [], modeStart: '', openedAt: 0, scroll: 0 };
+  }
+  var readerDocs   = [emptyReaderDoc()];
+  var activeReader = 0;
+
+  function readerSnapshot(i) {
+    if (i !== activeReader) return readerDocs[i];
+    return { loaded: docLoaded, name: currentMdFilename, note: currentMdNote, source: currentMdSource,
+             saved: savedMdSource, mode: readerMode, openedAt: currentOpenedAt };
+  }
+
+  function readerIsDirty(i) {
+    var d = readerSnapshot(i);
+    return d.loaded && d.source !== d.saved;
+  }
+
+  function anyReaderDirty() {
+    return readerDocs.some(function (_, i) { return readerIsDirty(i); });
+  }
+
+  function readerFull() {
+    return readerDocs.length >= MAX_DOCS && readerDocs.every(function (_, i) { return readerSnapshot(i).loaded; });
+  }
+
+  function stashReader() {
+    commitBlockEditor();
+    if (readerMode === 'source') currentMdSource = mdEditor.value;
+    var d = readerDocs[activeReader];
+    d.loaded = docLoaded;        d.name = currentMdFilename; d.note = currentMdNote;
+    d.source = currentMdSource;  d.saved = savedMdSource;    d.mode = readerMode;
+    d.undo = undoStack;          d.redo = redoStack;         d.modeStart = sourceModeStart;
+    d.openedAt = currentOpenedAt;
+    if (activeKind === 'reader') d.scroll = window.scrollY;
+  }
+
+  function loadReader(i) {
+    var d = readerDocs[i];
+    activeReader      = i;
+    activeBlock       = null;
+    docLoaded         = d.loaded;
+    currentMdFilename = d.name;
+    currentMdNote     = d.note;
+    currentMdSource   = d.source;
+    savedMdSource     = d.saved;
+    undoStack         = d.undo;
+    redoStack         = d.redo;
+    sourceModeStart   = d.modeStart;
+    currentOpenedAt   = d.openedAt;
+    readerMode        = d.loaded && d.mode === 'source' ? 'source' : 'rendered';
+    var source = readerMode === 'source';
+    mdEditor.value     = source ? currentMdSource : '';
+    mdEditor.hidden    = !source;
+    mdContent.hidden   = source;
+    mdAddBlock.hidden  = source;
+    modeRenderedBtn.setAttribute('aria-pressed', source ? 'false' : 'true');
+    modeSourceBtn.setAttribute('aria-pressed', source ? 'true' : 'false');
+    renderView(currentMdSource);
+    if (docLoaded) {
+      docTitle.textContent = currentMdFilename;
+      docPath.textContent  = currentMdNote;
+      docPath.hidden       = !currentMdNote;
+      readerLayout.hidden  = false;
+      readerLayout.classList.toggle('toc-collapsed', !tocShown);
+    } else {
+      docTitle.textContent = 'No file loaded.';
+      docPath.innerHTML    = docPathEmptyHtml;
+      docPath.hidden       = false;
+      readerLayout.hidden  = true;
+    }
+    setDirty(docLoaded && currentMdSource !== savedMdSource);
+    updateHelperButtons();
+  }
+
+  // Make a reader slot the active one: an index, or 'new' for a fresh tab.
+  // 'new' reuses the current tab when it has nothing loaded.
+  function openReaderSlot(slot) {
+    if (slot === 'new' && !docLoaded) return;
+    stashReader();
+    if (slot === 'new') { readerDocs.push(emptyReaderDoc()); slot = readerDocs.length - 1; }
+    if (slot !== activeReader) loadReader(slot);
+  }
+
+  // ── Saving open reader docs (undo history is not kept) ──
+  var readerPersistTimer;
+  function scheduleReaderPersist() {
+    clearTimeout(readerPersistTimer);
+    readerPersistTimer = setTimeout(persistReader, 600);
+  }
+
+  function persistReader() {
+    clearTimeout(readerPersistTimer);
+    if (!readerDocs) return true;
+    try {
+      localStorage.setItem(READER_DOCS_KEY, JSON.stringify({
+        active: activeReader,
+        docs: readerDocs.map(function (_, i) {
+          var d = readerSnapshot(i);
+          return { loaded: d.loaded, name: d.name, note: d.note, source: d.source,
+                   saved: d.saved === d.source ? null : d.saved, mode: d.mode, openedAt: d.openedAt };
+        })
+      }));
+      return true;
+    } catch (e) {
+      flashStatus(readerStatus, 'Browser storage is full: open docs will not survive a reload.');
+      return false;
+    }
+  }
+
+  (function restoreReaderDocs() {
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(READER_DOCS_KEY)); } catch (e) {}
+    if (!data || !Array.isArray(data.docs) || !data.docs.length) return;
+    var docs = data.docs.slice(0, MAX_DOCS).map(function (r) {
+      var d = emptyReaderDoc();
+      if (!r || !r.loaded || typeof r.source !== 'string') return d;
+      d.loaded    = true;
+      d.name      = typeof r.name === 'string' && r.name ? r.name : 'document.md';
+      d.note      = typeof r.note === 'string' ? r.note : '';
+      d.source    = r.source;
+      d.saved     = typeof r.saved === 'string' ? r.saved : r.source;
+      d.mode      = r.mode === 'source' ? 'source' : 'rendered';
+      d.modeStart = d.source;
+      d.openedAt  = +r.openedAt || 0;
+      return d;
+    });
+    var active = parseInt(data.active, 10) || 0;
+    // Only the first tab may sit empty
+    readerDocs = docs.filter(function (d, i) {
+      if (i === 0 || d.loaded) return true;
+      if (i <= active) active--;
+      return false;
+    });
+    loadReader(active >= 0 && active < readerDocs.length ? active : 0);
+  }());
+
+  // ── Switching, adding, closing ──
+  function statusForActive() { return activeKind === 'notes' ? notesStatus : readerStatus; }
+
+  function rememberScroll() {
+    if (activeKind === 'notes') notesTabs[activeNote].scroll = window.scrollY;
+    else readerDocs[activeReader].scroll = window.scrollY;
+  }
+
+  // Swap the notes textarea to another tab's text (the current one is saved first)
+  function loadNote(i) {
+    flushNotes();
+    activeNote = i;
+    notesArea.value = notesTabs[i].text;
+    updateNotesCount();
+    persistNotes();
+    sendNotesToBridge();
+  }
+
+  function activate(kind, i) {
+    var list = kind === 'notes' ? notesTabs : readerDocs;
+    if (i < 0 || i >= list.length) return;
+    var current = kind === 'notes' ? activeNote : activeReader;
+    if (kind === activeKind && i === current) return;
+    rememberScroll();
+    if (kind === 'notes') {
+      if (i !== activeNote) loadNote(i);
+      switchTab('notes');
+      setNotesView(notesView);
+      window.scrollTo(0, notesTabs[i].scroll || 0);
+    } else {
+      if (i !== activeReader) { stashReader(); loadReader(i); persistReader(); }
+      switchTab('reader');
+      window.scrollTo(0, readerDocs[i].scroll || 0);
+      updateTocActive();
+    }
+  }
+
+  function nextNotesName() {
+    for (var n = 2; ; n++) {
+      var name = 'Notes ' + n;
+      if (!notesTabs.some(function (t) { return t.name === name; })) return name;
+    }
+  }
+
+  function addTab(kind) {
+    if (kind === 'notes') {
+      if (notesTabs.length >= MAX_DOCS) return;
+      flushNotes();
+      notesTabs.push({ id: newDocId(), name: nextNotesName(), text: '', scroll: 0 });
+      activate('notes', notesTabs.length - 1);
+      setNotesView('source', true);
+    } else {
+      if (readerFull()) return;
+      openInNewTab = true;
+      fileInput.click();
+    }
+  }
+
+  // Transient status with an Undo button; stays a little longer than flashStatus
+  function flashUndo(el, msg, onUndo) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'status-undo';
+    btn.textContent = 'Undo';
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      el.classList.remove('is-visible');
+      onUndo();
+    });
+    el.textContent = msg + ' ';
+    el.appendChild(btn);
+    el.classList.add('is-visible');
+    clearTimeout(el._fadeTimer);
+    el._fadeTimer = setTimeout(function () {
+      el.classList.remove('is-visible');
+      btn.disabled = true;
+    }, 6000);
+  }
+
+  function closeTab(kind, i) {
+    if (i <= 0) return;
+    if (kind === 'reader') {
+      if (i === activeReader) commitBlockEditor();
+      var d = readerSnapshot(i);
+      if (readerIsDirty(i) && !confirm('"' + d.name + '" has unsaved changes. Close it anyway?')) return;
+      readerDocs.splice(i, 1);
+      if (i === activeReader) {
+        loadReader(i - 1);
+        if (activeKind === 'reader') { window.scrollTo(0, readerDocs[i - 1].scroll || 0); updateTocActive(); }
+      } else if (i < activeReader) {
+        activeReader--;
+      }
+      persistReader();
+      renderTabs();
+      return;
+    }
+
+    flushNotes();
+    var removed = notesTabs[i];
+    notesTabs.splice(i, 1);
+    if (i === activeNote) {
+      activeNote = i - 1;
+      notesArea.value = notesTabs[activeNote].text;
+      updateNotesCount();
+      if (activeKind === 'notes') { setNotesView(notesView); window.scrollTo(0, notesTabs[activeNote].scroll || 0); }
+    } else if (i < activeNote) {
+      activeNote--;
+    }
+    persistNotes();
+    sendNotesToBridge();
+    renderTabs();
+    if (!removed.text.trim()) return;
+    flashUndo(statusForActive(), 'Closed ' + removed.name + '.', function () {
+      if (notesTabs.length >= MAX_DOCS) { flashStatus(statusForActive(), 'Close a notes tab first (' + MAX_DOCS + ' max).'); return; }
+      flushNotes();
+      var at = Math.min(i, notesTabs.length);
+      notesTabs.splice(at, 0, removed);
+      if (at <= activeNote) activeNote++;
+      activate('notes', at);
+      persistNotes();
+      sendNotesToBridge();
+      renderTabs();
+    });
+  }
+
+  // ── Agent docs (show_doc): a new tab while there's room, else the oldest
+  // doc without unsaved changes; if every doc has changes, ask first ──
+  function openAgentDoc(content, title) {
+    commitBlockEditor();
+    var slot = -1;
+    for (var i = 0; i < readerDocs.length && slot < 0; i++) {
+      if (!readerSnapshot(i).loaded) slot = i;
+    }
+    if (slot < 0 && readerDocs.length < MAX_DOCS) slot = 'new';
+    if (slot < 0) {
+      var oldestAt = Infinity;
+      readerDocs.forEach(function (_, j) {
+        var d = readerSnapshot(j);
+        if (!readerIsDirty(j) && d.openedAt < oldestAt) { oldestAt = d.openedAt; slot = j; }
+      });
+    }
+    if (slot < 0) {
+      if (!confirm('All ' + MAX_DOCS + ' reader tabs have unsaved changes. Replace "' + currentMdFilename +
+                   '" with "' + title + '" from your agent?')) {
+        flashStatus(statusForActive(), 'Agent doc not shown: close a reader tab first.');
+        return;
+      }
+      slot = activeReader;
+    }
+    rememberScroll();
+    openReaderSlot(slot);
+    displayMd(content, title, 'Pushed from an AI agent via MCP');
+    switchTab('reader');
+    updateTocActive();
+  }
+
+  // ── Drawing the tab row ──
+  //   [+]  Notes 3 ×  Notes 2 ×  Notes | MD Reader  doc.md ×  [+]
+  function tabHtml(kind, i, label, title, dirty) {
+    var selected = activeKind === kind && i === (kind === 'notes' ? activeNote : activeReader);
+    return '<div class="doc-tab' + (i ? ' is-closable' : '') + '" role="presentation" data-kind="' + kind + '" data-index="' + i + '">' +
+      '<button type="button" class="topnav-tab"' + (i ? '' : ' id="tab-' + kind + '"') +
+        ' role="tab" aria-controls="panel-' + kind + '" aria-selected="' + selected + '" title="' + escapeHtml(title) + '">' +
+        '<span class="tab-label">' + escapeHtml(label) + '</span>' +
+        (dirty ? '<span class="tab-dirty" aria-label="(unsaved changes)">•</span>' : '') +
+      '</button>' +
+      (i ? '<button type="button" class="tab-close" aria-label="Close ' + escapeHtml(label) +
+             '" title="Close (or middle-click the tab)">' + iconSvg('close') + '</button>' : '') +
+    '</div>';
+  }
+
+  function addButtonHtml(kind, full) {
+    var label = kind === 'notes' ? 'New notes tab' : 'Open a document in a new tab';
+    var title = full ? MAX_DOCS + (kind === 'notes' ? ' notes max: close one first' : ' docs max: close one first') : label;
+    return '<button type="button" class="tab-add" data-add="' + kind + '" aria-label="' + label + '" title="' + title + '"' +
+      (full ? ' aria-disabled="true"' : '') + '>' + iconSvg('plus') + '</button>';
+  }
+
+  function renderTabs() {
+    var html = addButtonHtml('notes', notesTabs.length >= MAX_DOCS);
+    for (var n = notesTabs.length - 1; n >= 0; n--) {
+      html += tabHtml('notes', n, notesTabs[n].name, notesTabs[n].name + ' (double-click to rename)', false);
+    }
+    readerDocs.forEach(function (_, r) {
+      var d = readerSnapshot(r);
+      html += tabHtml('reader', r, d.loaded ? d.name : 'MD Reader', d.loaded ? d.name : 'MD Reader', readerIsDirty(r));
+    });
+    html += addButtonHtml('reader', readerFull());
+    navEl.innerHTML = html;
+  }
+
+  // ── Renaming notes tabs (double-click) ──
+  function startRename(i) {
+    var wrap = navEl.querySelector('.doc-tab[data-kind="notes"][data-index="' + i + '"]');
+    if (!wrap) return;
+    var tabBtn = wrap.querySelector('.topnav-tab');
+    var input  = document.createElement('input');
+    input.type = 'text';
+    input.className = 'tab-rename';
+    input.value = notesTabs[i].name;
+    input.maxLength = 30;
+    input.setAttribute('aria-label', 'Rename tab');
+    input.size = Math.max(6, input.value.length);
+    tabBtn.hidden = true;
+    wrap.insertBefore(input, tabBtn);
+    input.focus();
+    input.select();
+    var done = false;
+    function finish(save) {
+      if (done) return;
+      done = true;
+      var name = input.value.replace(/\s+/g, ' ').trim();
+      if (save && name && name !== notesTabs[i].name) {
+        notesTabs[i].name = name;
+        persistNotes();
+        sendNotesToBridge();
+      }
+      renderTabs();
+    }
+    input.addEventListener('input', function () { input.size = Math.max(6, input.value.length); });
+    input.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter')  { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    input.addEventListener('blur', function () { finish(true); });
+  }
+
+  // Double-clicks are read from the click count: the first click re-draws the
+  // row, so the browser's own dblclick may not reach the new button
+  var lastTabKey = '';
+  navEl.addEventListener('click', function (e) {
+    var add = e.target.closest('.tab-add');
+    if (add) {
+      if (add.getAttribute('aria-disabled') !== 'true') addTab(add.dataset.add);
+      return;
+    }
+    var wrap = e.target.closest('.doc-tab');
+    if (!wrap || e.target.closest('.tab-rename')) return;
+    var kind = wrap.dataset.kind, i = +wrap.dataset.index;
+    if (e.target.closest('.tab-close')) { closeTab(kind, i); return; }
+    var key = kind + i;
+    var isDouble = e.detail === 2 && key === lastTabKey;
+    lastTabKey = key;
+    activate(kind, i);
+    if (isDouble && kind === 'notes') startRename(i);
+  });
+  // ...and the native one too, for when the two clicks did land on one element
+  navEl.addEventListener('dblclick', function (e) {
+    var wrap = e.target.closest('.doc-tab[data-kind="notes"]');
+    if (!wrap || e.target.closest('.tab-close') || navEl.querySelector('.tab-rename')) return;
+    startRename(+wrap.dataset.index);
+  });
+
+  // Middle-click closes (mousedown stops the browser's autoscroll)
+  navEl.addEventListener('mousedown', function (e) {
+    if (e.button === 1 && e.target.closest('.doc-tab.is-closable')) e.preventDefault();
+  });
+  navEl.addEventListener('auxclick', function (e) {
+    var wrap = e.button === 1 && e.target.closest('.doc-tab.is-closable');
+    if (!wrap) return;
+    e.preventDefault();
+    closeTab(wrap.dataset.kind, +wrap.dataset.index);
+  });
+
+  // Ctrl/⌘+Alt+1–4: jump between tabs on the side that's showing, counted
+  // outwards from the middle (1 = Notes / the first reader tab)
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || !e.altKey || e.shiftKey || modal.open) return;
+    var m = /^Digit([1-4])$/.exec(e.code);
+    if (!m) return;
+    e.preventDefault();
+    activate(activeKind, +m[1] - 1);
+  });
+
+  tabsReady = true;
+  renderTabs();
 
   // ── Zen mode ───────────────────────────────────────────────────────────────
   // A view state only: one class on <html> hides the chrome. Nothing is moved
@@ -1610,16 +2108,26 @@
       var wsProto = location.protocol === 'https:' ? 'wss://' : 'ws://';
       var bridge  = new WebSocket(wsProto + location.host + '/ws');
 
-      bridge.addEventListener('open', function () {
-        bridge.send(JSON.stringify({ type: 'notes', content: notesArea.value }));
-      });
+      // Every notes tab goes over; read_note returns the active one unless asked for another
+      sendNotesToBridge = function () {
+        if (bridge.readyState !== WebSocket.OPEN) return;
+        bridge.send(JSON.stringify({
+          type: 'notes',
+          content: notesArea.value,
+          active: activeNote,
+          tabs: notesTabs.map(function (t, i) {
+            return { name: t.name, content: i === activeNote ? notesArea.value : t.text };
+          })
+        }));
+      };
+
+      bridge.addEventListener('open', sendNotesToBridge);
 
       bridge.addEventListener('message', function (e) {
         var msg;
         try { msg = JSON.parse(e.data); } catch (err) { return; }
         if (msg.type === 'show_doc') {
-          displayMd(msg.content, msg.title || 'From agent', 'Pushed from an AI agent via MCP');
-          switchTab('reader');
+          openAgentDoc(String(msg.content), msg.title || 'From agent');
         } else if (msg.type === 'config') {
           agentDocsHint.textContent = 'Docs an agent pushes via show_doc are saved here.';
           saveDocsToggle.disabled = false;
@@ -1629,11 +2137,7 @@
         }
       });
 
-      notesArea.addEventListener('input', function () {
-        if (bridge.readyState === WebSocket.OPEN) {
-          bridge.send(JSON.stringify({ type: 'notes', content: notesArea.value }));
-        }
-      });
+      notesArea.addEventListener('input', sendNotesToBridge);
 
       function sendAgentDocsConfig() {
         if (bridge.readyState === WebSocket.OPEN) {
