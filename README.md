@@ -73,8 +73,10 @@ The **+** on the left of the tab row starts another notes draft; the
 **+** on the right opens another `.md` file. Each side holds up to 4
 documents. Notes tabs grow to the left of **Notes**, reader tabs to the
 right of the first reader tab, so the two sides stay apart.
-- Close a tab with its **×** or a middle-click. **Notes** is always
-  there; closing the last reader doc leaves an empty **MD Reader** tab.
+- Close a tab with its **×** or a middle-click. While a side has two or
+  more tabs, any of them can close and the next one moves up. Closing the
+  last reader doc leaves an empty **MD Reader** tab; the last notes tab
+  stays.
 - Closing a notes tab with text in it offers **Undo**. Closing a doc
   with unsaved changes asks first.
 - Double-click a notes tab to rename it.

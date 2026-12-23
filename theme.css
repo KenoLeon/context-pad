@@ -278,7 +278,7 @@ label:focus-visible {
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  opacity: 0;
+  opacity: 0.3;
   transition: opacity 80ms ease;
 }
 

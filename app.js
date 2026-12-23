@@ -1716,8 +1716,8 @@
   }
 
   function nextNotesName() {
-    for (var n = 2; ; n++) {
-      var name = 'Notes ' + n;
+    for (var n = 1; ; n++) {
+      var name = n === 1 ? 'Notes' : 'Notes ' + n;
       if (!notesTabs.some(function (t) { return t.name === name; })) return name;
     }
   }
@@ -1757,11 +1757,12 @@
     }, 6000);
   }
 
-  // Extra tabs can always close. The first reader tab can close too once it
-  // holds a doc: the next tab moves up, or, if it's the only one, it goes
-  // back to the empty "MD Reader" tab. The first notes tab never closes.
+  // Any tab can close while its side has two or more; the next one moves up
+  // and becomes the first. A lone reader tab holding a doc can close too: it
+  // goes back to the empty "MD Reader" tab. A lone notes tab stays.
   function isClosable(kind, i) {
-    return i > 0 || (kind === 'reader' && readerSnapshot(i).loaded);
+    if (kind === 'notes') return notesTabs.length > 1;
+    return readerDocs.length > 1 || readerSnapshot(i).loaded;
   }
 
   function closeTab(kind, i) {
@@ -1795,7 +1796,7 @@
     var removed = notesTabs[i];
     notesTabs.splice(i, 1);
     if (i === activeNote) {
-      activeNote = i - 1;
+      activeNote = Math.max(i - 1, 0);
       notesArea.value = notesTabs[activeNote].text;
       updateNotesCount();
       if (activeKind === 'notes') { setNotesView(notesView); window.scrollTo(0, notesTabs[activeNote].scroll || 0); }
