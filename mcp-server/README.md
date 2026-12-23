@@ -15,9 +15,14 @@ thing you run locally only if you want the live MCP bridge.
   `index.html` directly) and holds a WebSocket connection to any tab open
   there.
 - Exposes two MCP tools over stdio:
-  - **`read_note`** — returns whatever is currently in the Notes tab.
-  - **`show_doc(content, title?)`** — pushes markdown into the Reader tab of
-    any connected tab and switches it there automatically.
+  - **`read_note(tab?)`** — returns the notes tab the user has open. With
+    several notes tabs it also lists them, and `tab` (a name like
+    `"Notes 2"`, or a number, 1 being the first "Notes" tab) reads another.
+  - **`show_doc(content, title?)`** — pushes markdown into the Reader of
+    any connected tab and switches it there automatically. It opens in a
+    new reader tab while there's room (4 max); after that it replaces the
+    oldest doc without unsaved changes, and if every doc has unsaved
+    changes the user is asked first.
 - By default, every `show_doc` is also saved as a timestamped `.md` file in
   `~/.context-pad/docs/` — so pushed docs survive a page refresh instead of
   only existing live in the browser. Toggle this off, or change the folder,

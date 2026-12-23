@@ -71,8 +71,50 @@ function timestampedFilename(title) {
   return `${date}-${time}-${slugify(title)}.md`;
 }
 
-let currentNotes = '';
+// The browser sends every notes tab (up to 4) plus which one is active.
+// An older page sends only `content`; that reads as a single tab.
+let currentNotes = { content: '', tabs: [], active: 0 };
 const clients = new Set();
+
+function parseNotesMessage(msg) {
+  const tabs = Array.isArray(msg.tabs)
+    ? msg.tabs
+        .filter((t) => t && typeof t.content === 'string')
+        .slice(0, 8)
+        .map((t, i) => ({ name: typeof t.name === 'string' && t.name.trim() ? t.name.trim() : `Notes ${i + 1}`, content: t.content }))
+    : [];
+  const active = Number.isInteger(msg.active) && msg.active >= 0 && msg.active < tabs.length ? msg.active : 0;
+  return { content: msg.content, tabs, active };
+}
+
+// Pick the tab read_note should return: the active one, or `tab` given as a
+// 1-based number (1 = the first "Notes" tab) or a name (case-insensitive).
+function pickNoteTab(notes, tab) {
+  const tabs = notes.tabs && notes.tabs.length ? notes.tabs : [{ name: 'Notes', content: notes.content || '' }];
+  const active = notes.tabs && notes.tabs.length ? notes.active || 0 : 0;
+  const list = () => tabs.map((t, i) => `${i + 1}. "${t.name}"`).join(', ');
+
+  let index = active;
+  if (tab !== undefined && String(tab).trim() !== '') {
+    const wanted = String(tab).trim();
+    if (/^\d+$/.test(wanted)) {
+      index = Number(wanted) - 1;
+    } else {
+      index = tabs.findIndex((t) => t.name.toLowerCase() === wanted.toLowerCase());
+    }
+    if (index < 0 || index >= tabs.length) {
+      return { error: `No notes tab "${wanted}". Open notes tabs: ${list()}.` };
+    }
+  }
+
+  const picked = tabs[index];
+  let header = '';
+  if (tabs.length > 1) {
+    header = `[Notes tab ${index + 1} of ${tabs.length}: "${picked.name}"${index === active ? ' (the one the user has open)' : ''}. ` +
+      `All tabs: ${list()}. Pass \`tab\` to read another.]\n\n`;
+  }
+  return { name: picked.name, content: picked.content, header };
+}
 
 function broadcast(message) {
   const payload = JSON.stringify(message);
@@ -124,7 +166,7 @@ const httpServer = http.createServer((req, res) => {
 
   if (req.method === 'GET' && urlPath === '/internal/notes') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ content: currentNotes }));
+    res.end(JSON.stringify(currentNotes));
     return;
   }
 
@@ -177,14 +219,14 @@ wss.on('connection', (ws) => {
   clients.add(ws);
   // Send the last known notes + current agent-docs config so a freshly
   // opened tab is in sync
-  ws.send(JSON.stringify({ type: 'notes', content: currentNotes }));
+  ws.send(JSON.stringify({ type: 'notes', content: currentNotes.content }));
   ws.send(JSON.stringify(configMessage()));
 
   ws.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
     if (msg.type === 'notes' && typeof msg.content === 'string') {
-      currentNotes = msg.content;
+      currentNotes = parseNotesMessage(msg);
     } else if (msg.type === 'config') {
       config = {
         saveDocs: !!msg.saveDocs,
@@ -265,29 +307,42 @@ mcp.registerTool(
   {
     title: 'Read Context Pad note',
     description:
-      "Read whatever is currently in the user's Context Pad Notes tab " +
-      `(open at http://localhost:${PORT}). Use this when the user refers to ` +
-      '"my context pad", "my notes", or "my scratchpad".',
-    inputSchema: {}
+      "Read the user's Context Pad notes (open at " +
+      `http://localhost:${PORT}). Use this when the user refers to ` +
+      '"my context pad", "my notes", or "my scratchpad". The user can have up to ' +
+      '4 notes tabs; by default this returns the one they have open, and when ' +
+      'there are several it lists them all so you can ask for another by `tab`.',
+    inputSchema: {
+      tab: z.string().optional().describe(
+        'Which notes tab to read: its name (e.g. "Notes 2") or its number, ' +
+        '1 being the first "Notes" tab. Omit for the tab the user has open.'
+      )
+    }
   },
-  async () => {
+  async ({ tab }) => {
     const isPrimary = await isPrimaryPromise;
 
-    let content;
+    let notes;
     if (isPrimary) {
-      content = currentNotes;
+      notes = currentNotes;
     } else {
       try {
-        content = (await proxyGetNotes()).content;
+        const data = await proxyGetNotes();
+        // An older primary answers with just { content }
+        notes = typeof data.content === 'string' && !Array.isArray(data.tabs) ? { content: data.content, tabs: [], active: 0 } : data;
       } catch (err) {
         return { content: [{ type: 'text', text: `Could not reach the running context-pad server on port ${PORT}: ${err.message}` }] };
       }
     }
 
-    if (!content || !content.trim()) {
-      return { content: [{ type: 'text', text: '(Context Pad notes are empty.)' }] };
+    const picked = pickNoteTab(notes, tab);
+    if (picked.error) {
+      return { content: [{ type: 'text', text: picked.error }] };
     }
-    return { content: [{ type: 'text', text: content }] };
+    if (!picked.content || !picked.content.trim()) {
+      return { content: [{ type: 'text', text: `${picked.header}(Context Pad notes tab "${picked.name}" is empty.)` }] };
+    }
+    return { content: [{ type: 'text', text: picked.header + picked.content }] };
   }
 );
 
@@ -296,9 +351,10 @@ mcp.registerTool(
   {
     title: 'Show a document in Context Pad',
     description:
-      'Push a markdown document into the Reader tab of the user\'s open ' +
+      'Push a markdown document into the Reader of the user\'s open ' +
       `Context Pad tab (http://localhost:${PORT}) so they can read it formatted ` +
-      'instead of as raw chat text. Requires a Context Pad tab to be open at that ' +
+      'instead of as raw chat text. It opens in a new reader tab while there is room ' +
+      '(4 max); after that it replaces the oldest doc without unsaved changes. Requires a Context Pad tab to be open at that ' +
       'URL — if zero tabs are connected, tell the user to open it first. Unless the ' +
       'user has turned it off in Settings, the document is also saved to disk.',
     inputSchema: {
