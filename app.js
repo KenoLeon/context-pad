@@ -1757,16 +1757,32 @@
     }, 6000);
   }
 
+  // Extra tabs can always close. The first reader tab can close too once it
+  // holds a doc: the next tab moves up, or, if it's the only one, it goes
+  // back to the empty "MD Reader" tab. The first notes tab never closes.
+  function isClosable(kind, i) {
+    return i > 0 || (kind === 'reader' && readerSnapshot(i).loaded);
+  }
+
   function closeTab(kind, i) {
-    if (i <= 0) return;
+    if (!isClosable(kind, i)) return;
     if (kind === 'reader') {
       if (i === activeReader) commitBlockEditor();
       var d = readerSnapshot(i);
       if (readerIsDirty(i) && !confirm('"' + d.name + '" has unsaved changes. Close it anyway?')) return;
+      if (readerDocs.length === 1) {
+        readerDocs[0] = emptyReaderDoc();
+        loadReader(0);
+        if (activeKind === 'reader') window.scrollTo(0, 0);
+        persistReader();
+        renderTabs();
+        return;
+      }
       readerDocs.splice(i, 1);
       if (i === activeReader) {
-        loadReader(i - 1);
-        if (activeKind === 'reader') { window.scrollTo(0, readerDocs[i - 1].scroll || 0); updateTocActive(); }
+        var next = Math.max(i - 1, 0);
+        loadReader(next);
+        if (activeKind === 'reader') { window.scrollTo(0, readerDocs[next].scroll || 0); updateTocActive(); }
       } else if (i < activeReader) {
         activeReader--;
       }
@@ -1838,13 +1854,14 @@
   //   [+]  Notes 3 ×  Notes 2 ×  Notes | MD Reader  doc.md ×  [+]
   function tabHtml(kind, i, label, title, dirty) {
     var selected = activeKind === kind && i === (kind === 'notes' ? activeNote : activeReader);
-    return '<div class="doc-tab' + (i ? ' is-closable' : '') + '" role="presentation" data-kind="' + kind + '" data-index="' + i + '">' +
+    var closable = isClosable(kind, i);
+    return '<div class="doc-tab' + (closable ? ' is-closable' : '') + '" role="presentation" data-kind="' + kind + '" data-index="' + i + '">' +
       '<button type="button" class="topnav-tab"' + (i ? '' : ' id="tab-' + kind + '"') +
         ' role="tab" aria-controls="panel-' + kind + '" aria-selected="' + selected + '" title="' + escapeHtml(title) + '">' +
         '<span class="tab-label">' + escapeHtml(label) + '</span>' +
         (dirty ? '<span class="tab-dirty" aria-label="(unsaved changes)">•</span>' : '') +
       '</button>' +
-      (i ? '<button type="button" class="tab-close" aria-label="Close ' + escapeHtml(label) +
+      (closable ? '<button type="button" class="tab-close" aria-label="Close ' + escapeHtml(label) +
              '" title="Close (or middle-click the tab)">' + iconSvg('close') + '</button>' : '') +
     '</div>';
   }
