@@ -18,15 +18,15 @@
   // the others use the Font setting.
   const THEMES = [
     { id: 'white',     name: 'White',        ownFonts: true },
+    { id: 'journal',   name: 'Journal',      ownFonts: true },
     { id: 'paper',     name: 'Paper' },
     { id: 'airmail',   name: 'Airmail',      ownFonts: true },
     { id: 'light',     name: 'Light' },
-    { id: 'clay',      name: 'Clay',         ownFonts: true },
     { id: 'dusk',      name: 'Dusk',         ownFonts: true },
     { id: 'semi-dark', name: 'Semi-dark' },
-    { id: 'espresso',  name: 'Espresso',     ownFonts: true },
     { id: 'dark',      name: 'Dark' },
-    { id: 'flexoki',   name: 'Flexoki Dark' }
+    { id: 'flexoki',   name: 'Flexoki Dark' },
+    { id: 'black',     name: 'Black',        ownFonts: true }
   ];
   const DEFAULT_WIDTH_PX = 1100;
   const WIDTH_MIN = 400;

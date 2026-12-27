@@ -132,21 +132,21 @@
   color-scheme: light;
 }
 
-/* Clay: mid-tone terracotta, dark slab serif */
-[data-theme="clay"] {
-  --bg: #cfae98;
-  --bg-elev: #c6a38c;
-  --surface: #dcc0ad;
-  --ink: #2e1a11;
-  --muted: #4e3226;
-  --line: #94705b;
-  --accent: #6f2413;
-  --accent-strong: #3d1d10;
-  --focus: #6f2413;
-  --border-dim: #b8937d;
-  --font-sans: "Zilla Slab", Rockwell, Georgia, serif;
-  --font-serif: "Zilla Slab", Rockwell, Georgia, serif;
-  --theme-font: "Zilla Slab", Rockwell, Georgia, serif;
+/* Journal: true white again, set like a printed page, one blue */
+[data-theme="journal"] {
+  --bg: #ffffff;
+  --bg-elev: #ffffff;
+  --surface: #f4f5f7;
+  --ink: #14161a;
+  --muted: #5f646d;
+  --line: #c8ccd3;
+  --accent: #1746c7;
+  --accent-strong: #0b0d11;
+  --focus: #1746c7;
+  --border-dim: #e4e7ec;
+  --font-sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Literata", Georgia, serif;
+  --theme-font: "Literata", Georgia, serif;
   --font-code: "IBM Plex Mono", ui-monospace, monospace;
   color-scheme: light;
 }
@@ -170,21 +170,21 @@
   color-scheme: dark;
 }
 
-/* Espresso: warm dark brown, bookish serif */
-[data-theme="espresso"] {
-  --bg: #231a15;
-  --bg-elev: #1c1410;
-  --surface: #30251e;
-  --ink: #e2d3c1;
-  --muted: #a8937f;
-  --line: #5c4839;
-  --accent: #e8a15c;
-  --accent-strong: #f3c99a;
-  --focus: #e8a15c;
-  --border-dim: #3b2d24;
-  --font-sans: "Alegreya Sans", system-ui, sans-serif;
-  --font-serif: "Vollkorn", Georgia, serif;
-  --theme-font: "Vollkorn", Georgia, serif;
+/* Black: White at night. True black, near-white grotesque, one red */
+[data-theme="black"] {
+  --bg: #000000;
+  --bg-elev: #000000;
+  --surface: #161616;
+  --ink: #ededed;
+  --muted: #a0a0a0;
+  --line: #444444;
+  --accent: #ff6257;
+  --accent-strong: #ffffff;
+  --focus: #ff6257;
+  --border-dim: #262626;
+  --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --theme-font: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
   --font-code: "IBM Plex Mono", ui-monospace, monospace;
   color-scheme: dark;
 }
@@ -481,16 +481,19 @@ label:focus-visible {
 
 /* Each dot previews its theme's page colour */
 .theme-picker [data-theme-value="white"] span { background: #ffffff; }
+.theme-picker [data-theme-value="journal"] span { background: #ffffff; }
 .theme-picker [data-theme-value="paper"] span { background: #efe2cf; }
 .theme-picker [data-theme-value="airmail"] span { background: #cfdff2; }
 .theme-picker [data-theme-value="light"] span { background: #e3e3e3; }
-.theme-picker [data-theme-value="clay"] span { background: #c4937a; }
 .theme-picker [data-theme-value="dusk"] span { background: #5b4c78; }
 .theme-picker [data-theme-value="semi-dark"] span { background: #1d3550; }
-.theme-picker [data-theme-value="espresso"] span { background: #3d2a1f; }
 .theme-picker [data-theme-value="dark"] span { background: #2b2e32; }
 .theme-picker [data-theme-value="flexoki"] span { background: #100F0F; }
+.theme-picker [data-theme-value="black"] span { background: #000000; }
+/* Lookalike dots are told apart by a ring in the theme's accent */
+.theme-picker [data-theme-value="journal"] { border-color: #1746c7; }
 .theme-picker [data-theme-value="flexoki"] { border-color: #F9AE77; }
+.theme-picker [data-theme-value="black"] { border-color: #ff6257; }
 
 .theme-picker button:hover,
 .theme-picker button:focus-visible {
@@ -1233,15 +1236,15 @@ pre code {
 [data-theme="semi-dark"] .annot-tag--move        { background: rgba(0,180,160,.18);  color: #70d4ca; }
 [data-theme="semi-dark"] .annot-tag--cut         { background: rgba(180,0,0,.18);    color: #e06060; }
 
-/* Dark, Flexoki Dark, Dusk, Espresso */
-:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--edit        { background: rgba(52,168,83,.18);  color: #80c98e; }
-:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--wrong       { background: rgba(220,53,69,.18);  color: #e88a92; }
-:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--incomplete  { background: rgba(255,160,0,.18);  color: #e8b86a; }
-:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--superficial { background: rgba(210,190,0,.18);  color: #d4c660; }
-:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--overstated  { background: rgba(150,80,220,.18); color: #c09ae0; }
-:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--stale       { background: rgba(60,130,200,.18); color: #7db0d8; }
-:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--move        { background: rgba(0,180,160,.18);  color: #70d4ca; }
-:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--cut         { background: rgba(180,0,0,.18);    color: #e06060; }
+/* Dark, Flexoki Dark, Dusk, Black */
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="black"]) .annot-tag--edit        { background: rgba(52,168,83,.18);  color: #80c98e; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="black"]) .annot-tag--wrong       { background: rgba(220,53,69,.18);  color: #e88a92; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="black"]) .annot-tag--incomplete  { background: rgba(255,160,0,.18);  color: #e8b86a; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="black"]) .annot-tag--superficial { background: rgba(210,190,0,.18);  color: #d4c660; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="black"]) .annot-tag--overstated  { background: rgba(150,80,220,.18); color: #c09ae0; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="black"]) .annot-tag--stale       { background: rgba(60,130,200,.18); color: #7db0d8; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="black"]) .annot-tag--move        { background: rgba(0,180,160,.18);  color: #70d4ca; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="black"]) .annot-tag--cut         { background: rgba(180,0,0,.18);    color: #e06060; }
 
 /* ── Tags Sidebar ─────────────────────────────────────────── */
 
@@ -1532,6 +1535,9 @@ pre code {
 }
 
 .notes-preview[hidden] { display: none; }
+
+/* Body text at full strength, as in the reader (.flow-section dims it) */
+.notes-preview :is(p, li):not(.notes-preview-empty) { color: inherit; }
 
 .notes-preview-empty { color: var(--muted); }
 
@@ -1986,27 +1992,27 @@ html:not(.zen)[data-theme="flexoki"] .textpad:focus-visible { border-color: var(
 
 /* ── Themes with their own fonts: details ─────────────────── */
 
-:is([data-theme="white"], [data-theme="airmail"], [data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content :is(h1, h2, h3, h4) {
+:is([data-theme="white"], [data-theme="journal"], [data-theme="airmail"], [data-theme="dusk"], [data-theme="black"]) .content :is(h1, h2, h3, h4) {
   font-family: var(--font-serif);
 }
 
-:is([data-theme="white"], [data-theme="airmail"], [data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) :is(code, pre) {
+:is([data-theme="white"], [data-theme="journal"], [data-theme="airmail"], [data-theme="dusk"], [data-theme="black"]) :is(code, pre) {
   font-family: var(--font-code);
 }
 
 /* These headings carry themselves by size, not capitals */
-:is([data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content h1 { font-size: 1.75rem; font-weight: 600; }
-:is([data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content h2 {
+:is([data-theme="journal"], [data-theme="dusk"]) .content h1 { font-size: 1.75rem; font-weight: 600; }
+:is([data-theme="journal"], [data-theme="dusk"]) .content h2 {
   font-size: 1.28rem;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
 }
-:is([data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content h3 { font-size: 1.08rem; font-weight: 600; }
+:is([data-theme="journal"], [data-theme="dusk"]) .content h3 { font-size: 1.08rem; font-weight: 600; }
 
-/* White: the editor is as white as the page */
-[data-theme="white"] .textpad { background: var(--bg); }
-[data-theme="white"] .content h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.015em; }
+/* White, Journal, Black: the editor is the same pure white or black as the page */
+:is([data-theme="white"], [data-theme="journal"], [data-theme="black"]) .textpad { background: var(--bg); }
+:is([data-theme="white"], [data-theme="black"]) .content h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.015em; }
 
 /* Airmail: envelope stripe under the header */
 html:not(.zen)[data-theme="airmail"] .topbar {
@@ -2024,7 +2030,7 @@ html:not(.zen)[data-theme="airmail"] .topbar {
 [data-theme="airmail"] .btn { font-size: 0.8rem; letter-spacing: -0.03em; }
 
 /* No box around the code inside a code block */
-:is([data-theme="white"], [data-theme="airmail"], [data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content pre code {
+:is([data-theme="white"], [data-theme="journal"], [data-theme="airmail"], [data-theme="dusk"], [data-theme="black"]) .content pre code {
   padding: 0;
   border: 0;
   background: none;

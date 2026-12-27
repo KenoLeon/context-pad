@@ -166,15 +166,15 @@ choice persists across sessions.
 | Theme | Look | Fonts |
 |---|---|---|
 | **White** | True white, black text, red accent | Libre Franklin |
+| **Journal** | True white, blue accent, set like a printed page | Literata, Libre Franklin interface |
 | **Paper** | Warm cream | Font setting |
 | **Airmail** | Pale blue, navy text | Courier Prime |
 | **Light** | Neutral grey | Font setting |
-| **Clay** | Mid-tone terracotta | Zilla Slab |
 | **Dusk** | Mid-dark plum, gold accent | Fraunces headings, Karla text |
 | **Semi-dark** (default) | Deep navy | Font setting |
-| **Espresso** | Warm dark brown, amber accent | Vollkorn, Alegreya Sans interface |
 | **Dark** | Neutral charcoal | Font setting |
 | **Flexoki Dark** | Near-black, light orange headings | Font setting |
+| **Black** | True black, near-white text, red accent | Schibsted Grotesk |
 
 ### Settings (⚙)
 - **Content width** — slider from 400 to 1400 px controls whitespace on the sides
