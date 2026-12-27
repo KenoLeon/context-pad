@@ -160,12 +160,25 @@ chat or text editor.
 On a Mac, the picker shortcuts use `Ctrl`, not `⌘`.
 
 ### Theme picker
-Four colour themes: **Light**, **Paper**, **Semi-dark** (default), **Dark**.
-Each dot shows its theme's colour; the choice persists across sessions.
+Ten themes, from lightest to darkest. Each dot shows its theme's colour; the
+choice persists across sessions.
+
+| Theme | Look | Fonts |
+|---|---|---|
+| **White** | True white, black text, red accent | Libre Franklin |
+| **Paper** | Warm cream | Font setting |
+| **Airmail** | Pale blue, navy text | Courier Prime |
+| **Light** | Neutral grey | Font setting |
+| **Clay** | Mid-tone terracotta | Zilla Slab |
+| **Dusk** | Mid-dark plum, gold accent | Fraunces headings, Karla text |
+| **Semi-dark** (default) | Deep navy | Font setting |
+| **Espresso** | Warm dark brown, amber accent | Vollkorn, Alegreya Sans interface |
+| **Dark** | Neutral charcoal | Font setting |
+| **Flexoki Dark** | Near-black, light orange headings | Font setting |
 
 ### Settings (⚙)
 - **Content width** — slider from 400 to 1400 px controls whitespace on the sides
-- **Font** — choose from Fira Sans (default), Source Serif 4, Alegreya, Newsreader, Montserrat, or IBM Plex Mono
+- **Font** — choose from Fira Sans (default), Source Serif 4, Alegreya, Newsreader, Montserrat, or IBM Plex Mono; applies to the themes without their own fonts (size applies to all)
 - **Spell check** — toggle browser spell-check on the notes textarea
 - **Table of Contents** — show/hide the outline sidebar in the MD reader
 - **Annotations** — add or remove annotation tag types; changes take

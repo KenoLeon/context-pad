@@ -72,8 +72,7 @@
   --text-secondary: #878580;
   --text-muted: #6F6E69;
   --accent-blue: #4385BE;
-  --accent-cyan: #3AA99F;
-  --accent-orange: #DA702C;
+  --accent-orange: #F9AE77;
   --accent-yellow: #D0A215;
   --accent-red: #D14D41;
 
@@ -87,6 +86,106 @@
   --accent-strong: var(--text-heading);
   --focus: var(--accent-blue);
   --border-dim: var(--border-subtle);
+  color-scheme: dark;
+}
+
+/* ── Themes with their own fonts ──────────────────────────────
+   --font-sans: interface, --font-serif: headings, --theme-font: notes and
+   documents (overrides the Font setting), --font-code: code. Themes that leave
+   --theme-font unset follow the Font setting. */
+
+/* White: a true white page, black grotesque, one red */
+[data-theme="white"] {
+  --bg: #ffffff;
+  --bg-elev: #ffffff;
+  --surface: #f4f4f4;
+  --ink: #161616;
+  --muted: #636363;
+  --line: #c9c9c9;
+  --accent: #c8102e;
+  --accent-strong: #111111;
+  --focus: #c8102e;
+  --border-dim: #e6e6e6;
+  --font-sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --theme-font: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+
+/* Airmail: pale blue letter paper and a typewriter */
+[data-theme="airmail"] {
+  --bg: #e6edf6;
+  --bg-elev: #dae4f0;
+  --surface: #f3f7fb;
+  --ink: #1d2f4f;
+  --muted: #4b5d7c;
+  --line: #93a7c4;
+  --accent: #b02a36;
+  --accent-strong: #1d3a75;
+  --focus: #b02a36;
+  --border-dim: #c3d0e2;
+  --font-sans: "Courier Prime", "Courier New", monospace;
+  --font-serif: "Courier Prime", "Courier New", monospace;
+  --theme-font: "Courier Prime", "Courier New", monospace;
+  --font-code: "Courier Prime", "Courier New", monospace;
+  color-scheme: light;
+}
+
+/* Clay: mid-tone terracotta, dark slab serif */
+[data-theme="clay"] {
+  --bg: #cfae98;
+  --bg-elev: #c6a38c;
+  --surface: #dcc0ad;
+  --ink: #2e1a11;
+  --muted: #4e3226;
+  --line: #94705b;
+  --accent: #6f2413;
+  --accent-strong: #3d1d10;
+  --focus: #6f2413;
+  --border-dim: #b8937d;
+  --font-sans: "Zilla Slab", Rockwell, Georgia, serif;
+  --font-serif: "Zilla Slab", Rockwell, Georgia, serif;
+  --theme-font: "Zilla Slab", Rockwell, Georgia, serif;
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+
+/* Dusk: mid-dark plum, soft serif headings over a plain sans */
+[data-theme="dusk"] {
+  --bg: #3f3650;
+  --bg-elev: #352d44;
+  --surface: #4b415e;
+  --ink: #ece3ee;
+  --muted: #c2b5cc;
+  --line: #7a6b8c;
+  --accent: #f0cf7a;
+  --accent-strong: #f7e3ad;
+  --focus: #f0cf7a;
+  --border-dim: #54496a;
+  --font-sans: "Karla", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+  --theme-font: "Karla", system-ui, sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+/* Espresso: warm dark brown, bookish serif */
+[data-theme="espresso"] {
+  --bg: #231a15;
+  --bg-elev: #1c1410;
+  --surface: #30251e;
+  --ink: #e2d3c1;
+  --muted: #a8937f;
+  --line: #5c4839;
+  --accent: #e8a15c;
+  --accent-strong: #f3c99a;
+  --focus: #e8a15c;
+  --border-dim: #3b2d24;
+  --font-sans: "Alegreya Sans", system-ui, sans-serif;
+  --font-serif: "Vollkorn", Georgia, serif;
+  --theme-font: "Vollkorn", Georgia, serif;
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
   color-scheme: dark;
 }
 
@@ -381,12 +480,17 @@ label:focus-visible {
 }
 
 /* Each dot previews its theme's page colour */
-.theme-picker [data-theme-value="light"]     span { background: #e3e3e3; }
-.theme-picker [data-theme-value="paper"]     span { background: #efe2cf; }
+.theme-picker [data-theme-value="white"] span { background: #ffffff; }
+.theme-picker [data-theme-value="paper"] span { background: #efe2cf; }
+.theme-picker [data-theme-value="airmail"] span { background: #cfdff2; }
+.theme-picker [data-theme-value="light"] span { background: #e3e3e3; }
+.theme-picker [data-theme-value="clay"] span { background: #c4937a; }
+.theme-picker [data-theme-value="dusk"] span { background: #5b4c78; }
 .theme-picker [data-theme-value="semi-dark"] span { background: #1d3550; }
-.theme-picker [data-theme-value="dark"]      span { background: #2b2e32; }
-.theme-picker [data-theme-value="flexoki"]   span { background: #100F0F; }
-.theme-picker [data-theme-value="flexoki"]        { border-color: #DA702C; }
+.theme-picker [data-theme-value="espresso"] span { background: #3d2a1f; }
+.theme-picker [data-theme-value="dark"] span { background: #2b2e32; }
+.theme-picker [data-theme-value="flexoki"] span { background: #100F0F; }
+.theme-picker [data-theme-value="flexoki"] { border-color: #F9AE77; }
 
 .theme-picker button:hover,
 .theme-picker button:focus-visible {
@@ -502,7 +606,7 @@ label:focus-visible {
   padding: 0.9rem;
   background: var(--surface);
   color: var(--ink);
-  font-family: var(--font-body, var(--font-sans));
+  font-family: var(--theme-font, var(--font-body, var(--font-sans)));
   font-size: 1rem;
   line-height: 1.6;
 }
@@ -732,7 +836,7 @@ body[data-font="plex-mono"]    { --font-body: "IBM Plex Mono", monospace; }
 
 .textpad,
 .content {
-  font-family: var(--font-body, var(--font-sans));
+  font-family: var(--theme-font, var(--font-body, var(--font-sans)));
   font-size: var(--content-font-size, 1rem);
 }
 
@@ -919,6 +1023,11 @@ dialog::backdrop {
   cursor: pointer;
   user-select: none;
   font-size: 0.95rem;
+}
+
+.font-opt:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .font-opt input {
@@ -1124,15 +1233,15 @@ pre code {
 [data-theme="semi-dark"] .annot-tag--move        { background: rgba(0,180,160,.18);  color: #70d4ca; }
 [data-theme="semi-dark"] .annot-tag--cut         { background: rgba(180,0,0,.18);    color: #e06060; }
 
-/* Dark */
-:is([data-theme="dark"], [data-theme="flexoki"]) .annot-tag--edit        { background: rgba(52,168,83,.18);  color: #80c98e; }
-:is([data-theme="dark"], [data-theme="flexoki"]) .annot-tag--wrong       { background: rgba(220,53,69,.18);  color: #e88a92; }
-:is([data-theme="dark"], [data-theme="flexoki"]) .annot-tag--incomplete  { background: rgba(255,160,0,.18);  color: #e8b86a; }
-:is([data-theme="dark"], [data-theme="flexoki"]) .annot-tag--superficial { background: rgba(210,190,0,.18);  color: #d4c660; }
-:is([data-theme="dark"], [data-theme="flexoki"]) .annot-tag--overstated  { background: rgba(150,80,220,.18); color: #c09ae0; }
-:is([data-theme="dark"], [data-theme="flexoki"]) .annot-tag--stale       { background: rgba(60,130,200,.18); color: #7db0d8; }
-:is([data-theme="dark"], [data-theme="flexoki"]) .annot-tag--move        { background: rgba(0,180,160,.18);  color: #70d4ca; }
-:is([data-theme="dark"], [data-theme="flexoki"]) .annot-tag--cut         { background: rgba(180,0,0,.18);    color: #e06060; }
+/* Dark, Flexoki Dark, Dusk, Espresso */
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--edit        { background: rgba(52,168,83,.18);  color: #80c98e; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--wrong       { background: rgba(220,53,69,.18);  color: #e88a92; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--incomplete  { background: rgba(255,160,0,.18);  color: #e8b86a; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--superficial { background: rgba(210,190,0,.18);  color: #d4c660; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--overstated  { background: rgba(150,80,220,.18); color: #c09ae0; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--stale       { background: rgba(60,130,200,.18); color: #7db0d8; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--move        { background: rgba(0,180,160,.18);  color: #70d4ca; }
+:is([data-theme="dark"], [data-theme="flexoki"], [data-theme="dusk"], [data-theme="espresso"]) .annot-tag--cut         { background: rgba(180,0,0,.18);    color: #e06060; }
 
 /* ── Tags Sidebar ─────────────────────────────────────────── */
 
@@ -1625,7 +1734,7 @@ pre code {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-family: var(--font-body, var(--font-sans));
+  font-family: var(--theme-font, var(--font-body, var(--font-sans)));
   font-size: var(--content-font-size, 1rem);
   line-height: 1.6;
   resize: none;
@@ -1839,7 +1948,7 @@ html:not(.zen)[data-theme="flexoki"] .textpad:focus-visible { border-color: var(
   border-bottom-color: var(--border-subtle);
 }
 [data-theme="flexoki"] .content h2,
-[data-theme="flexoki"] .content h3 { color: var(--accent-cyan); }
+[data-theme="flexoki"] .content h3 { color: var(--accent-orange); }
 [data-theme="flexoki"] .content h4 { color: var(--text-heading); }
 [data-theme="flexoki"] .content h2:not(:first-of-type)::before {
   background: linear-gradient(to right, transparent 0%, var(--border-default) 18%, var(--border-default) 82%, transparent 100%);
@@ -1852,10 +1961,10 @@ html:not(.zen)[data-theme="flexoki"] .textpad:focus-visible { border-color: var(
 [data-theme="flexoki"] .content s { color: var(--text-muted); }
 
 [data-theme="flexoki"] .content a { color: var(--accent-blue); text-decoration: none; }
-[data-theme="flexoki"] .content a:hover { color: var(--accent-cyan); text-decoration: underline; text-underline-offset: 0.15em; }
+[data-theme="flexoki"] .content a:hover { color: var(--accent-orange); text-decoration: underline; text-underline-offset: 0.15em; }
 
 [data-theme="flexoki"] .content code {
-  color: var(--accent-cyan);
+  color: var(--accent-orange);
   background: var(--bg-elevated);
   border-color: var(--border-default);
   border-radius: 4px;
@@ -1874,3 +1983,50 @@ html:not(.zen)[data-theme="flexoki"] .textpad:focus-visible { border-color: var(
 
 [data-theme="flexoki"] .content th { color: var(--text-heading); }
 [data-theme="flexoki"] .toc a.is-active { color: var(--text-heading); }
+
+/* ── Themes with their own fonts: details ─────────────────── */
+
+:is([data-theme="white"], [data-theme="airmail"], [data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content :is(h1, h2, h3, h4) {
+  font-family: var(--font-serif);
+}
+
+:is([data-theme="white"], [data-theme="airmail"], [data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) :is(code, pre) {
+  font-family: var(--font-code);
+}
+
+/* These headings carry themselves by size, not capitals */
+:is([data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content h1 { font-size: 1.75rem; font-weight: 600; }
+:is([data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content h2 {
+  font-size: 1.28rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:is([data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content h3 { font-size: 1.08rem; font-weight: 600; }
+
+/* White: the editor is as white as the page */
+[data-theme="white"] .textpad { background: var(--bg); }
+[data-theme="white"] .content h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.015em; }
+
+/* Airmail: envelope stripe under the header */
+html:not(.zen)[data-theme="airmail"] .topbar {
+  border-bottom: 4px solid;
+  border-image: repeating-linear-gradient(115deg, #b02a36 0 14px, #f3f7fb 14px 24px, #1d3a75 24px 38px, #f3f7fb 38px 48px) 4;
+}
+
+/* Dusk's lighter ground needs lighter tag text */
+[data-theme="dusk"] .annot-tag--wrong { color: #f7b3b9; }
+[data-theme="dusk"] .annot-tag--cut   { color: #ffa3a3; }
+[data-theme="dusk"] .annot-tag--overstated { color: #d9bdf2; }
+[data-theme="dusk"] .annot-tag--stale { color: #a3cdec; }
+
+/* Typewriter letters are wide: smaller buttons keep the toolbar on one row */
+[data-theme="airmail"] .btn { font-size: 0.8rem; letter-spacing: -0.03em; }
+
+/* No box around the code inside a code block */
+:is([data-theme="white"], [data-theme="airmail"], [data-theme="clay"], [data-theme="dusk"], [data-theme="espresso"]) .content pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}

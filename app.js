@@ -14,6 +14,20 @@
   const TOC_KEY        = 'contextPadTocVisible';
   const FONT_KEY       = 'contextPadFont';
   const DEFAULT_THEME  = 'semi-dark';
+  // Lightest to darkest. ownFonts: the theme sets its own fonts in theme.css;
+  // the others use the Font setting.
+  const THEMES = [
+    { id: 'white',     name: 'White',        ownFonts: true },
+    { id: 'paper',     name: 'Paper' },
+    { id: 'airmail',   name: 'Airmail',      ownFonts: true },
+    { id: 'light',     name: 'Light' },
+    { id: 'clay',      name: 'Clay',         ownFonts: true },
+    { id: 'dusk',      name: 'Dusk',         ownFonts: true },
+    { id: 'semi-dark', name: 'Semi-dark' },
+    { id: 'espresso',  name: 'Espresso',     ownFonts: true },
+    { id: 'dark',      name: 'Dark' },
+    { id: 'flexoki',   name: 'Flexoki Dark' }
+  ];
   const DEFAULT_WIDTH_PX = 1100;
   const WIDTH_MIN = 400;
   const WIDTH_MAX = 1400;
@@ -56,11 +70,9 @@
       <nav class="topnav" id="docTabs" role="tablist" aria-label="Open documents"></nav>
       <div class="topbar-controls">
         <div class="theme-picker" role="group" aria-label="Theme chooser">
-          <button type="button" data-theme-value="light"     aria-label="Light theme"     title="Light theme"    ><span aria-hidden="true"></span></button>
-          <button type="button" data-theme-value="paper"     aria-label="Paper theme"     title="Paper theme"    ><span aria-hidden="true"></span></button>
-          <button type="button" data-theme-value="semi-dark" aria-label="Semi-dark theme" title="Semi-dark theme"><span aria-hidden="true"></span></button>
-          <button type="button" data-theme-value="dark"      aria-label="Dark theme"      title="Dark theme"     ><span aria-hidden="true"></span></button>
-          <button type="button" data-theme-value="flexoki"   aria-label="Flexoki Dark theme" title="Flexoki Dark theme"><span aria-hidden="true"></span></button>
+          ${THEMES.map(function (t) {
+            return '<button type="button" data-theme-value="' + t.id + '" aria-label="' + t.name + ' theme" title="' + t.name + ' theme"><span aria-hidden="true"></span></button>';
+          }).join('')}
         </div>
         <button type="button" id="zenToggle" class="settings-btn zen-toggle" data-icon="zen" aria-pressed="false" aria-label="Zen mode" title="Zen mode (Ctrl/⌘+Shift+Enter)"></button>
         <button type="button" id="openSettings" class="settings-btn" aria-label="Open settings" title="Settings">&#9881;</button>
@@ -149,15 +161,27 @@
     themeButtons.forEach(function (btn) {
       btn.setAttribute('aria-pressed', btn.getAttribute('data-theme-value') === theme ? 'true' : 'false');
     });
+    syncFontSetting(theme);
   }
 
-  var VALID_THEMES = ['light', 'paper', 'semi-dark', 'dark', 'flexoki'];
+  // The Font setting has no effect while a theme brings its own fonts: say so
+  function syncFontSetting(themeId) {
+    var theme = THEMES.find(function (t) { return t.id === themeId; });
+    var hint = document.getElementById('themeFontHint');
+    hint.hidden = !theme.ownFonts;
+    hint.textContent = theme.ownFonts
+      ? 'The ' + theme.name + ' theme uses its own fonts. Your choice here returns with Paper, Light, Semi-dark, Dark and Flexoki Dark.'
+      : '';
+    document.querySelectorAll('[name="bodyFont"]').forEach(function (r) { r.disabled = !!theme.ownFonts; });
+  }
+
   var storedTheme = localStorage.getItem(THEME_KEY);
-  setTheme(VALID_THEMES.includes(storedTheme) ? storedTheme : DEFAULT_THEME);
+  setTheme(THEMES.some(function (t) { return t.id === storedTheme; }) ? storedTheme : DEFAULT_THEME);
 
   themeButtons.forEach(function (btn) {
     btn.addEventListener('click', function () {
       setTheme(btn.getAttribute('data-theme-value'));
+      growNotes();
     });
   });
 
@@ -228,7 +252,7 @@
   setFont(VALID_FONTS.includes(storedFont) ? storedFont : DEFAULT_FONT);
 
   document.addEventListener('change', function (e) {
-    if (e.target.name === 'bodyFont') { setFont(e.target.value); }
+    if (e.target.name === 'bodyFont') { setFont(e.target.value); growNotes(); }
   });
 
   // ── Font Size ───────────────────────────────────────────────────
@@ -748,6 +772,8 @@
   }
 
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(growNotes);
+  // Fonts load on first use, so a theme or font switch can change the text height later
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', growNotes);
 
   var saveTimer;
   notesArea.addEventListener('input', function () {
