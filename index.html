@@ -84,6 +84,18 @@
     </div>
   </dialog>
 
+  <!-- Asks for a filename before a download (browsers without a save dialog) -->
+  <dialog id="saveModal" aria-labelledby="saveTitle">
+    <form id="saveForm" class="modal-inner" autocomplete="off">
+      <h2 id="saveTitle" class="modal-title">Save as</h2>
+      <input type="text" id="saveNameInput" class="save-name-input" aria-label="File name" maxlength="120" spellcheck="false" autocapitalize="off">
+      <div class="save-actions">
+        <button type="button" id="cancelSave" class="btn btn-quiet">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Action bar: mounted into the sticky header by app.js; one toolbar per tab -->
   <div id="actionBar" class="actionbar">
     <div class="actionbar-inner" data-for="notes" role="toolbar" aria-label="Notes actions">

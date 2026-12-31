@@ -283,6 +283,8 @@
   closeSettingsBtn.addEventListener('click', function () { modal.close(); });
   modal.addEventListener('click', function (e) { if (e.target === modal) { modal.close(); } });
 
+  function dialogOpen() { return !!document.querySelector('dialog[open]'); }
+
   // ── Annotations ────────────────────────────────────────────────────────────
   var annotBtn        = document.getElementById('annotBtn');
   var annotPicker     = document.getElementById('annotPicker');
@@ -665,30 +667,68 @@
   }
 
   // ── Save Helper ────────────────────────────────────────────────────────────
+  // Make a typed name safe to save under; blank gives the fallback
+  function cleanFilename(name, fallback) {
+    name = name.replace(/[\\\/:*?"<>|\x00-\x1f]+/g, '-').replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');
+    if (!name) return fallback;
+    return /\.(md|markdown|txt)$/i.test(name) ? name : name + '.md';
+  }
+
+  // Calls onDone(result, name): result is 'saved', 'downloaded' or 'error'
   function saveTextFile(text, suggestedName, onDone) {
     if (window.showSaveFilePicker) {
+      // The system's save dialog has its own name field
+      var savedName = suggestedName;
       window.showSaveFilePicker({
         suggestedName: suggestedName,
         types: [{ description: 'Markdown / text', accept: { 'text/plain': ['.md', '.txt'] } }]
       }).then(function (fh) {
+        savedName = fh.name;
         return fh.createWritable().then(function (w) {
           return w.write(text).then(function () { return w.close(); });
         });
       }).then(function () {
-        if (onDone) onDone('saved');
+        onDone('saved', savedName);
       }).catch(function (err) {
-        if (err.name !== 'AbortError' && onDone) onDone('error');
+        if (err.name !== 'AbortError') onDone('error', savedName);
       });
     } else {
-      var blob = new Blob([text], { type: 'text/plain' });
-      var url  = URL.createObjectURL(blob);
-      var a    = document.createElement('a');
-      a.href = url; a.download = suggestedName;
-      document.body.appendChild(a); a.click();
-      document.body.removeChild(a); URL.revokeObjectURL(url);
-      if (onDone) onDone('downloaded');
+      askFilename(suggestedName, function (name) {
+        var blob = new Blob([text], { type: 'text/plain' });
+        var url  = URL.createObjectURL(blob);
+        var a    = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a); URL.revokeObjectURL(url);
+        onDone('downloaded', name);
+      });
     }
   }
+
+  // Downloads go straight to disk, so ask for the name first
+  var saveModal     = document.getElementById('saveModal');
+  var saveNameInput = document.getElementById('saveNameInput');
+  var onFilename    = null;
+  var defaultName   = '';
+
+  function askFilename(suggestedName, onName) {
+    defaultName = suggestedName;
+    onFilename  = onName;
+    saveNameInput.value = suggestedName;
+    saveNameInput.placeholder = suggestedName;
+    saveModal.showModal();
+    saveNameInput.focus();
+    // Select the name but not its extension, ready to type over
+    saveNameInput.setSelectionRange(0, suggestedName.replace(/\.[^.]+$/, '').length);
+  }
+
+  document.getElementById('saveForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var done = onFilename;
+    saveModal.close();
+    if (done) done(cleanFilename(saveNameInput.value, defaultName));
+  });
+  document.getElementById('cancelSave').addEventListener('click', function () { saveModal.close(); });
 
   // ── Notes ──────────────────────────────────────────────────────────────────
   var copyBtn     = document.getElementById('copyAll');
@@ -704,7 +744,7 @@
   var docIdSeq       = 0;
   function newDocId() { return 'd' + (++docIdSeq); }
 
-  var notesTabs  = [{ id: newDocId(), name: 'Notes', text: localStorage.getItem(NOTES_KEY) || '', scroll: 0 }];
+  var notesTabs  = [{ id: newDocId(), name: 'Notes', text: localStorage.getItem(NOTES_KEY) || '', file: '', scroll: 0 }];
   var activeNote = 0;
   (function restoreNotesTabs() {
     var meta = null;
@@ -713,8 +753,9 @@
     meta.tabs.slice(0, MAX_DOCS).forEach(function (t, i) {
       if (!t || typeof t !== 'object') return;
       var name = typeof t.name === 'string' && t.name.trim() ? t.name : (i ? 'Notes ' + (i + 1) : 'Notes');
-      if (i === 0) { notesTabs[0].name = name; return; }
-      notesTabs.push({ id: newDocId(), name: name, text: typeof t.text === 'string' ? t.text : '', scroll: 0 });
+      var file = typeof t.file === 'string' ? t.file : '';
+      if (i === 0) { notesTabs[0].name = name; notesTabs[0].file = file; return; }
+      notesTabs.push({ id: newDocId(), name: name, text: typeof t.text === 'string' ? t.text : '', file: file, scroll: 0 });
     });
     var a = parseInt(meta.active, 10);
     if (a >= 0 && a < notesTabs.length) activeNote = a;
@@ -726,7 +767,7 @@
       localStorage.setItem(NOTES_KEY, notesTabs[0].text);
       localStorage.setItem(NOTES_TABS_KEY, JSON.stringify({
         active: activeNote,
-        tabs: notesTabs.map(function (t, i) { return i ? { name: t.name, text: t.text } : { name: t.name }; })
+        tabs: notesTabs.map(function (t, i) { return i ? { name: t.name, file: t.file, text: t.text } : { name: t.name, file: t.file }; })
       }));
       return true;
     } catch (e) {
@@ -804,10 +845,20 @@
     });
   });
 
+  // The name this tab was last saved under, else one from the tab's name:
+  // "Notes 2" gives notes-2.md, a renamed tab keeps the name as typed
+  function notesFilename(tab) {
+    if (tab.file) return tab.file;
+    var name = /^Notes( \d+)?$/.test(tab.name) ? tab.name.toLowerCase().replace(' ', '-') : tab.name;
+    return cleanFilename(name, 'notes.md');
+  }
+
   saveBtn.addEventListener('click', function () {
     var text = notesArea.value;
     if (!text.trim()) { flashStatus(notesStatus, 'Nothing to save yet.'); return; }
-    saveTextFile(text, 'notes.md', function (result) {
+    var tab = notesTabs[activeNote];
+    saveTextFile(text, notesFilename(tab), function (result, name) {
+      if (result !== 'error') { tab.file = name; persistNotes(); }
       flashStatus(notesStatus, result === 'saved' ? 'Saved.' : result === 'downloaded' ? 'Downloaded.' : 'Save failed.');
     });
   });
@@ -1428,15 +1479,26 @@
     commitBlockEditor();
     var text = currentMdSource;
     if (!text.trim()) return;
-    var name = currentMdFilename;
-    if (!/\.(md|txt)$/i.test(name)) name += '.md';
-    saveTextFile(text, name, function (result) {
+    var suggested = cleanFilename(currentMdFilename, 'document.md');
+    var doc = readerDocs[activeReader];
+    var openedAt = currentOpenedAt;
+    saveTextFile(text, suggested, function (result, name) {
       if (result === 'error') { flashStatus(readerStatus, 'Save failed.'); return; }
-      if (result === 'saved' || result === 'downloaded') {
+      flashStatus(readerStatus, result === 'saved' ? 'Saved.' : 'Downloaded.');
+      // An agent can push a doc while the dialog is open: only mark the saved one
+      var i = readerDocs.indexOf(doc);
+      if (i < 0 || readerSnapshot(i).openedAt !== openedAt) return;
+      var renamed = name !== suggested;   // the tab follows a new name
+      if (i === activeReader) {
         savedMdSource = text;
+        if (renamed) { currentMdFilename = name; docTitle.textContent = name; }
         refreshDirty();
-        flashStatus(readerStatus, result === 'saved' ? 'Saved.' : 'Downloaded.');
+      } else {
+        doc.saved = text;
+        if (renamed) doc.name = name;
+        scheduleReaderPersist();
       }
+      renderTabs();
     });
   });
 
@@ -1475,6 +1537,7 @@
   document.addEventListener('keydown', function (e) {
     if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 's') return;
     e.preventDefault();
+    if (dialogOpen()) return;
     if (!panels.notes.hidden) { saveBtn.click(); }
     else if (docLoaded) { readerSaveBtn.click(); }
   });
@@ -1752,7 +1815,7 @@
     if (kind === 'notes') {
       if (notesTabs.length >= MAX_DOCS) return;
       flushNotes();
-      notesTabs.push({ id: newDocId(), name: nextNotesName(), text: '', scroll: 0 });
+      notesTabs.push({ id: newDocId(), name: nextNotesName(), text: '', file: '', scroll: 0 });
       activate('notes', notesTabs.length - 1);
       setNotesView('source', true);
     } else {
@@ -1936,6 +1999,7 @@
       var name = input.value.replace(/\s+/g, ' ').trim();
       if (save && name && name !== notesTabs[i].name) {
         notesTabs[i].name = name;
+        notesTabs[i].file = '';   // the next save suggests the new name
         persistNotes();
         sendNotesToBridge();
       }
@@ -1990,7 +2054,7 @@
   // Ctrl/⌘+Alt+1–4: jump between tabs on the side that's showing, counted
   // outwards from the middle (1 = Notes / the first reader tab)
   document.addEventListener('keydown', function (e) {
-    if (!(e.ctrlKey || e.metaKey) || !e.altKey || e.shiftKey || modal.open) return;
+    if (!(e.ctrlKey || e.metaKey) || !e.altKey || e.shiftKey || dialogOpen()) return;
     var m = /^Digit([1-4])$/.exec(e.code);
     if (!m) return;
     e.preventDefault();
@@ -2063,7 +2127,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.isComposing) return;
     if (e.key === 'Enter' && e.shiftKey && (e.ctrlKey || e.metaKey) && !e.altKey) {
-      if (modal.open) return;
+      if (dialogOpen()) return;
       e.preventDefault();
       e.stopPropagation();
       setZen(!isZen());
@@ -2071,7 +2135,7 @@
     }
     if (e.key === 'Escape' && isZen()) {
       // Anything else that's open gets the Escape first
-      if (modal.open || !annotPicker.hidden || !mdPicker.hidden || activeBlock) return;
+      if (dialogOpen() || !annotPicker.hidden || !mdPicker.hidden || activeBlock) return;
       setZen(false);
     }
   }, true);

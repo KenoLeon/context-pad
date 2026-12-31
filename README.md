@@ -89,8 +89,10 @@ Where you draft. Auto-saves to browser storage as you type, so notes
 survive between sessions — but the point is getting text out, not
 storing it.
 - **Copy all** to clipboard
-- **Save** — save notes as a `.md` file (File System Access API in
-  Chrome/Edge, download fallback in Safari/Firefox)
+- **Save** — save notes as a `.md` file under a name you choose. The
+  suggested name comes from the tab (`notes.md`, `notes-2.md`, or the
+  name you gave it), then from your last save. Chrome/Edge use the
+  system save dialog; Safari/Firefox ask for the name, then download
 - Live **token and word count** so you know it'll fit before you paste
 - **Rendered / Source** toggle — read your notes formatted (headings,
   tables, annotation tags) without leaving the tab; double-click the
@@ -122,7 +124,8 @@ it up and edit it without leaving the tab.
 - **Annotate** and **Markdown** pickers work in both modes
 - **Undo / redo** — `Ctrl/⌘+Z` and `Ctrl/⌘+Shift+Z` step through block
   edits; a whole Source-mode session counts as one step
-- **Save** (`Ctrl/⌘+S`) writes back to disk; **• modified** shows
+- **Save** (`Ctrl/⌘+S`) writes to disk, under a new name if you type
+  one (the tab follows it); **• modified** shows
   unsaved changes, and the browser warns before closing with any
 - **To Notes** — copies the document into the Notes tab (added below
   anything already there, never overwriting it)
@@ -217,7 +220,7 @@ Spell check in the notes pad relies on the browser and OS:
 | `contextPadTheme` | Active theme name |
 | `contextPadTab` | Last active side: Notes or MD Reader |
 | `contextPadNotes` | First notes tab's content |
-| `contextPadNotesTabs` | Notes tab names, the other notes tabs' content, active tab |
+| `contextPadNotesTabs` | Notes tab names and last saved filenames, the other notes tabs' content, active tab |
 | `contextPadReaderDocs` | Open reader docs (text, unsaved edits, view mode), active doc |
 | `contextPadWidth` | Content width preset |
 | `contextPadSpellcheck` | Spell check on/off |
