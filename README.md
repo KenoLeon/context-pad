@@ -19,7 +19,7 @@ document instead:
 1. **Open** the Markdown (or let Claude Code push it in over MCP) and
    read it rendered.
 2. **Tag** problems right where they are: double-click a block and press
-   `Ctrl+Shift+A` to insert `[WRONG: …]`, `[INCOMPLETE: …]`,
+   `Ctrl/⌘+Shift+A` to insert `[WRONG: …]`, `[INCOMPLETE: …]`,
    `[STALE: …]` and so on. The sidebar lists every tag by type.
 3. **Hand it back** (Save, To Notes, or Copy) with one line:
    *"Address every [TAG: note] in this doc, then remove the tags."*
@@ -97,9 +97,9 @@ storing it.
 - **Rendered / Source** toggle — read your notes formatted (headings,
   tables, annotation tags) without leaving the tab; double-click the
   rendered view to go back to editing
-- **Annotate** `Ctrl+Shift+A` — picker that inserts an annotation tag
+- **Annotate** `Ctrl/⌘+Shift+A` — picker that inserts an annotation tag
   (`[EDIT: ]`, `[WRONG: ]`, …) at the cursor
-- **Markdown** `Ctrl+Shift+D` — picker with 14 CommonMark snippets
+- **Markdown** `Ctrl/⌘+Shift+D` — picker with 14 CommonMark snippets
   (bold, italic, code, strikethrough, link, image, H1–H3, lists,
   blockquote, code block, divider); wraps selected text or inserts a
   placeholder
@@ -152,18 +152,19 @@ chat or text editor.
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+Shift+A` | Annotate picker (in Notes, Source mode, or a block being edited) |
-| `Ctrl+Shift+D` | Markdown picker (same places) |
+| `Ctrl/⌘+Shift+A` | Annotate picker (in Notes, Source mode, or a block being edited) |
+| `Ctrl/⌘+Shift+D` | Markdown picker (same places) |
 | `↑` / `↓`, `Enter` | Move through and pick from either picker |
 | `Ctrl/⌘+S` | Save the current tab |
 | `Ctrl/⌘+Alt+1`–`4` | Switch between notes tabs / reader tabs |
 | `Ctrl/⌘+Z`, `Ctrl/⌘+Shift+Z` | Undo / redo |
 | `Esc` or `Ctrl/⌘+Enter` | Finish editing a block |
 
-On a Mac, the picker shortcuts use `Ctrl`, not `⌘`.
+On a Mac, `Ctrl` also works for the two pickers, in case your browser
+keeps the `⌘` version for itself.
 
 ### Theme picker
-Ten themes, from lightest to darkest. Each dot shows its theme's colour; the
+Ten themes, from lightest to darkest. Each square shows its theme's colour; the
 choice persists across sessions.
 
 | Theme | Look | Fonts |

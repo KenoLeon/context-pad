@@ -285,15 +285,56 @@
 
   function dialogOpen() { return !!document.querySelector('dialog[open]'); }
 
+  // ── Confirm dialog ─────────────────────────────────────────────────────────
+  // Stands in for the browser's confirm(). That one paused the whole page; here
+  // anything that must wait for the answer goes through whenConfirmed().
+  var confirmModal   = document.getElementById('confirmModal');
+  var confirmOkBtn   = document.getElementById('confirmOk');
+  var confirmRequest = null;
+  var confirmWaiting = [];
+
+  function askConfirm(opts) {   // { title, text, ok, onYes, onNo }
+    confirmRequest = opts;
+    document.getElementById('confirmTitle').textContent = opts.title;
+    document.getElementById('confirmText').textContent  = opts.text;
+    confirmOkBtn.textContent = opts.ok;
+    confirmModal.showModal();   // focus lands on Cancel, so a stray Enter loses nothing
+  }
+
+  function settleConfirm(yes) {
+    var req = confirmRequest;
+    if (!req) return;
+    confirmRequest = null;
+    confirmModal.close();
+    if (yes) { req.onYes(); } else if (req.onNo) { req.onNo(); }
+    while (confirmWaiting.length && !confirmRequest) confirmWaiting.shift()();
+  }
+
+  function whenConfirmed(fn) {
+    if (confirmRequest) { confirmWaiting.push(fn); } else { fn(); }
+  }
+
+  confirmOkBtn.addEventListener('click', function () { settleConfirm(true); });
+  document.getElementById('confirmCancel').addEventListener('click', function () { settleConfirm(false); });
+  // Escape. The event is late, so skip it if the next question is already up.
+  confirmModal.addEventListener('close', function () { if (!confirmModal.open) settleConfirm(false); });
+
   // ── Annotations ────────────────────────────────────────────────────────────
   var annotBtn        = document.getElementById('annotBtn');
   var annotPicker     = document.getElementById('annotPicker');
   var annotPickerList = document.getElementById('annotPickerList');
   var currentAnnotTarget = null;
-  var kbdLabel  = 'Ctrl+⇧A';
-  var kbdTitle  = 'Ctrl+Shift+A';
-  annotBtn.innerHTML = 'Annotate <span class="btn-shortcut">' + kbdLabel + '</span>';
-  annotBtn.title = kbdTitle;
+  // ⌘ on a Mac, like the other shortcuts. Ctrl works there too, for browsers
+  // that keep the ⌘ combination for themselves.
+  var isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  function labelPickerBtn(btn, text, key) {
+    btn.innerHTML = text + ' <span class="btn-shortcut">' + (isMac ? '⌘⇧' : 'Ctrl+⇧') + key + '</span>';
+    btn.title = isMac ? '⌘+Shift+' + key + ' (or Ctrl+Shift+' + key + ')' : 'Ctrl+Shift+' + key;
+  }
+  function isPickerKey(e, key) {
+    return (e.ctrlKey || (isMac && e.metaKey)) && e.shiftKey && !e.altKey && e.key.toUpperCase() === key;
+  }
+  labelPickerBtn(annotBtn, 'Annotate', 'A');
 
   function saveAnnotations() {
     localStorage.setItem(ANNOT_KEY, JSON.stringify(userAnnotations));
@@ -450,7 +491,7 @@
     var mdBtnEl       = document.getElementById('mdBtn');
     var mdPickerEl    = document.getElementById('mdPicker');
 
-    if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+    if (isPickerKey(e, 'A')) {
       e.preventDefault();
       if (active === notesArea) {
         if (!annotPicker.hidden) { closeAnnotPicker(); return; }
@@ -460,7 +501,7 @@
         openAnnotPicker(readerAnnotEl, active);
       }
     }
-    if (e.ctrlKey && e.shiftKey && e.key === 'D') {
+    if (isPickerKey(e, 'D')) {
       e.preventDefault();
       if (active === notesArea) {
         if (mdPickerEl && !mdPickerEl.hidden) { closeMdPicker(); return; }
@@ -482,8 +523,7 @@
   var mdBtn        = document.getElementById('mdBtn');
   var mdPicker     = document.getElementById('mdPicker');
   var mdPickerList = document.getElementById('mdPickerList');
-  mdBtn.innerHTML = 'Markdown <span class="btn-shortcut">Ctrl+⇧D</span>';
-  mdBtn.title = 'Ctrl+Shift+D';
+  labelPickerBtn(mdBtn, 'Markdown', 'D');
 
   var MD_ITEMS = [
     { group:'Inline', label:'Bold',          hint:'**...**',       wrap:['**','**'], ph:'bold text' },
@@ -1248,9 +1288,9 @@
   var readerDirtyEl    = document.getElementById('readerDirty');
   var readerStatus     = document.getElementById('readerStatus');
   var readerAnnotBtn   = document.getElementById('readerAnnotBtn');
-  readerAnnotBtn.innerHTML = 'Annotate <span class="btn-shortcut">' + kbdLabel + '</span>';
+  labelPickerBtn(readerAnnotBtn, 'Annotate', 'A');
   var readerMdBtn      = document.getElementById('readerMdBtn');
-  readerMdBtn.innerHTML = 'Markdown <span class="btn-shortcut">Ctrl+⇧D</span>';
+  labelPickerBtn(readerMdBtn, 'Markdown', 'D');
   var readerSaveBtn    = document.getElementById('readerSaveBtn');
   var readerToNotesBtn = document.getElementById('readerToNotesBtn');
 
@@ -1545,9 +1585,14 @@
   // Open replaces the doc in this tab; the + beside the tabs opens a new one
   var openInNewTab = false;
   openMdBtn.addEventListener('click', function () {
-    if (mdDirty && !confirm('"' + currentMdFilename + '" has unsaved changes. Replace it with another file?')) return;
-    openInNewTab = false;
-    fileInput.click();
+    function pick() { openInNewTab = false; fileInput.click(); }
+    if (!mdDirty) { pick(); return; }
+    askConfirm({
+      title: 'Replace this document?',
+      text:  '"' + currentMdFilename + '" has unsaved changes. Opening another file here discards them.',
+      ok:    'Replace',
+      onYes: pick
+    });
   });
 
   document.getElementById('outlineBtn').addEventListener('click', function () {
@@ -1854,12 +1899,20 @@
     return readerDocs.length > 1 || readerSnapshot(i).loaded;
   }
 
-  function closeTab(kind, i) {
+  function closeTab(kind, i, discard) {
     if (!isClosable(kind, i)) return;
     if (kind === 'reader') {
       if (i === activeReader) commitBlockEditor();
       var d = readerSnapshot(i);
-      if (readerIsDirty(i) && !confirm('"' + d.name + '" has unsaved changes. Close it anyway?')) return;
+      if (!discard && readerIsDirty(i)) {
+        askConfirm({
+          title: 'Close without saving?',
+          text:  '"' + d.name + '" has unsaved changes. Closing it discards them.',
+          ok:    'Close',
+          onYes: function () { closeTab(kind, i, true); }
+        });
+        return;
+      }
       if (readerDocs.length === 1) {
         readerDocs[0] = emptyReaderDoc();
         loadReader(0);
@@ -1912,6 +1965,13 @@
   // ── Agent docs (show_doc): a new tab while there's room, else the oldest
   // doc without unsaved changes; if every doc has changes, ask first ──
   function openAgentDoc(content, title) {
+    function show(slot) {
+      rememberScroll();
+      openReaderSlot(slot);
+      displayMd(content, title, 'Pushed from an AI agent via MCP');
+      switchTab('reader');
+      updateTocActive();
+    }
     commitBlockEditor();
     var slot = -1;
     for (var i = 0; i < readerDocs.length && slot < 0; i++) {
@@ -1926,18 +1986,17 @@
       });
     }
     if (slot < 0) {
-      if (!confirm('All ' + MAX_DOCS + ' reader tabs have unsaved changes. Replace "' + currentMdFilename +
-                   '" with "' + title + '" from your agent?')) {
-        flashStatus(statusForActive(), 'Agent doc not shown: close a reader tab first.');
-        return;
-      }
-      slot = activeReader;
+      askConfirm({
+        title: 'Show the doc from your agent?',
+        text:  'All ' + MAX_DOCS + ' reader tabs have unsaved changes. Showing "' + title + '" replaces "' +
+               currentMdFilename + '" and discards its changes.',
+        ok:    'Replace',
+        onYes: function () { show(activeReader); },
+        onNo:  function () { flashStatus(statusForActive(), 'Agent doc not shown: close a reader tab first.'); }
+      });
+      return;
     }
-    rememberScroll();
-    openReaderSlot(slot);
-    displayMd(content, title, 'Pushed from an AI agent via MCP');
-    switchTab('reader');
-    updateTocActive();
+    show(slot);
   }
 
   // ── Drawing the tab row ──
@@ -2172,7 +2231,7 @@
     '## Try it on this page',
     '',
     '- **Double-click** any paragraph, list or table to edit its Markdown in place. Esc to finish.',
-    '- While editing, press **Ctrl+Shift+A** to insert a review tag.',
+    '- While editing, press **' + (isMac ? '⌘' : 'Ctrl') + '+Shift+A** to insert a review tag.',
     '- The **sidebar** lists every tag by type. Click one to jump to it.',
     '',
     '## A plan, mid-review',
@@ -2235,7 +2294,7 @@
         var msg;
         try { msg = JSON.parse(e.data); } catch (err) { return; }
         if (msg.type === 'show_doc') {
-          openAgentDoc(String(msg.content), msg.title || 'From agent');
+          whenConfirmed(function () { openAgentDoc(String(msg.content), msg.title || 'From agent'); });
         } else if (msg.type === 'config') {
           agentDocsHint.textContent = 'Docs an agent pushes via show_doc are saved here.';
           saveDocsToggle.disabled = false;

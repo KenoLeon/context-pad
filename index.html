@@ -96,6 +96,18 @@
     </form>
   </dialog>
 
+  <!-- Yes/no questions, filled in by askConfirm() -->
+  <dialog id="confirmModal" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <div class="modal-inner">
+      <h2 id="confirmTitle" class="modal-title"></h2>
+      <p id="confirmText" class="confirm-text"></p>
+      <div class="save-actions">
+        <button type="button" id="confirmCancel" class="btn btn-quiet" autofocus>Cancel</button>
+        <button type="button" id="confirmOk" class="btn primary"></button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Action bar: mounted into the sticky header by app.js; one toolbar per tab -->
   <div id="actionBar" class="actionbar">
     <div class="actionbar-inner" data-for="notes" role="toolbar" aria-label="Notes actions">
